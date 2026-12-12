@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GoldCard } from '../components/GoldCard'
 import { LetterKeyboard } from '../components/LetterKeyboard'
 import { MagicButton } from '../components/MagicButton'
@@ -6,6 +6,7 @@ import { PASSWORD_NORMALIZED } from '../constants'
 import { useInitialFocus } from '../hooks/useInitialFocus'
 import { useLockout } from '../hooks/useLockout'
 import { burstConfetti } from '../utils/confetti'
+import { isTvDevice, prefersLetterTiles } from '../utils/device'
 import { playChime, playSoftBuzz } from '../utils/sounds'
 
 type Props = {
@@ -21,9 +22,20 @@ export function PasswordScreen({ onSuccess }: Props) {
   useInitialFocus(ref, 'password')
   const [textValue, setTextValue] = useState('')
   const [tileValue, setTileValue] = useState('')
-  const [useTiles, setUseTiles] = useState(() =>
-    /AFT|Silk|Amazon/i.test(navigator.userAgent),
-  )
+  const [tv, setTv] = useState(prefersLetterTiles)
+  const [useTiles, setUseTiles] = useState(prefersLetterTiles)
+
+  useEffect(() => {
+    const apply = () => {
+      const tvMode = isTvDevice()
+      setTv(tvMode)
+      setUseTiles(tvMode)
+    }
+    apply()
+    window.addEventListener('secretsurprise:device', apply)
+    return () => window.removeEventListener('secretsurprise:device', apply)
+  }, [])
+
   const { locked, secondsLeft, triggerLockout } = useLockout()
   const [message, setMessage] = useState<string | null>(null)
 
@@ -61,22 +73,24 @@ export function PasswordScreen({ onSuccess }: Props) {
         </p>
       )}
 
-      <div className="input-mode-toggle">
-        <MagicButton
-          variant={useTiles ? 'primary' : 'secondary'}
-          disabled={locked}
-          onClick={() => setUseTiles(true)}
-        >
-          Letter tiles (remote)
-        </MagicButton>
-        <MagicButton
-          variant={!useTiles ? 'primary' : 'secondary'}
-          disabled={locked}
-          onClick={() => setUseTiles(false)}
-        >
-          Keyboard
-        </MagicButton>
-      </div>
+      {tv && (
+        <div className="input-mode-toggle">
+          <MagicButton
+            variant={useTiles ? 'primary' : 'secondary'}
+            disabled={locked}
+            onClick={() => setUseTiles(true)}
+          >
+            Letter tiles (remote)
+          </MagicButton>
+          <MagicButton
+            variant={!useTiles ? 'primary' : 'secondary'}
+            disabled={locked}
+            onClick={() => setUseTiles(false)}
+          >
+            Keyboard
+          </MagicButton>
+        </div>
+      )}
 
       {useTiles ? (
         <LetterKeyboard
@@ -94,6 +108,7 @@ export function PasswordScreen({ onSuccess }: Props) {
             id="secret-password"
             className="text-input"
             type="text"
+            inputMode="text"
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="characters"

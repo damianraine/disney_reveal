@@ -75,6 +75,7 @@ jobs:
             -PsecretVersionName="${SECRET_VERSION_NAME}"
           printf 'versionCode=%s\nversionName=%s\n' \
             "${SECRET_VERSION_CODE}" "${SECRET_VERSION_NAME}" > ../dist/version-meta.properties
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose ../dist/disney-reveal.apk
 
       - uses: actions/upload-artifact@v4
         with:
@@ -161,7 +162,8 @@ jobs:
 
           Built from ${GITHUB_SHA}.
 
-          Unsigned sideload APK for Amazon Fire TV (WebView wrapper around the Secret Surprise web app).
+          Signed sideload APK (stable key in-repo) for Amazon Fire TV and Android phones.
+          If you installed an older unsigned build, uninstall it once before updating.
 
           Phone web app: https://damianraine.github.io/disney_reveal/
 
