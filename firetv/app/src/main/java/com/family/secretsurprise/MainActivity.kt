@@ -22,6 +22,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var assetLoader: WebViewAssetLoader
+    private val startUrl = "$APP_ORIGIN/assets/www/index.html"
+    private var reloadOnNextResume = false
 
     companion object {
         private const val TAG = "SecretSurprise"
@@ -136,7 +138,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val startUrl = "$APP_ORIGIN/assets/www/index.html"
         Log.i(TAG, "Loading $startUrl")
         webView.loadUrl(startUrl)
     }
@@ -154,29 +155,51 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun pauseRevealVideo() {
+        webView.evaluateJavascript(
+            "var v=document.getElementById('reveal-video');if(v){try{v.pause();}catch(e){}}",
+            null,
+        )
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            if (webView.canGoBack()) {
-                webView.goBack()
-                return true
-            }
             webView.evaluateJavascript(
-                "window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));",
-                null,
-            )
+                "(function(){return !!(window.secretSurpriseGoBack&&window.secretSurpriseGoBack());})();",
+            ) { handled ->
+                if (handled != "true") {
+                    finish()
+                }
+            }
             return true
         }
         return super.onKeyDown(keyCode, event)
     }
 
+    override fun onStop() {
+        super.onStop()
+        reloadOnNextResume = true
+        pauseRevealVideo()
+    }
+
+    override fun onRestart() {
+        super.onRestart()
+        reloadOnNextResume = true
+    }
+
     override fun onPause() {
         super.onPause()
         webView.onPause()
+        pauseRevealVideo()
     }
 
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        if (reloadOnNextResume) {
+            reloadOnNextResume = false
+            webView.loadUrl(startUrl)
+        }
     }
 
     override fun onDestroy() {

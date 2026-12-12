@@ -1,11 +1,17 @@
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'secret-surprise-vanilla-v3';
   var LOCKOUT_MS = 10000;
   var PASSWORD = 'MICKEY';
 
-  var STEPS = ['welcome', 'password', 'q1', 'q2', 'q3', 'wait', 'video'];
+  var STEP_BACK = {
+    password: 'welcome',
+    q1: 'password',
+    q2: 'q1',
+    q3: 'q2',
+    wait: 'q3',
+    video: 'wait',
+  };
 
   var QUESTIONS = [
     {
@@ -56,127 +62,92 @@
     lockoutTimer: null,
   };
 
+  var appEl = document.getElementById('app');
   var mainEl = document.getElementById('main');
   var videoLayer = document.getElementById('video-layer');
-  var videoFrame = document.getElementById('video-frame');
+  var videoStage = document.getElementById('video-stage');
   var revealVideo = document.getElementById('reveal-video');
-  var btnPlayVideo = document.getElementById('btn-play-video');
-  var btnReplayVideo = document.getElementById('btn-replay-video');
-
-  var videoPlayGeneration = 0;
+  var playHint = document.getElementById('video-play-hint');
+  var btnReplay = document.getElementById('btn-replay-video');
 
   function showBootError(msg) {
+    var text = String(msg || '');
+    if (text.indexOf('AbortError') !== -1 || text.indexOf('interrupted') !== -1) return;
     var toast = document.getElementById('error-toast');
     if (toast) {
-      toast.textContent = 'Error: ' + msg;
+      toast.textContent = 'Error: ' + text;
       toast.hidden = false;
     }
-  }
-
-  function isPlayAbortError(err) {
-    if (!err) return false;
-    if (err.name === 'AbortError') return true;
-    var text = String(err.message || err);
-    return text.indexOf('interrupted') !== -1 || text.indexOf('AbortError') !== -1;
-  }
-
-  function setVideoControlsVisible(show) {
-    if (!videoLayer) return;
-    if (show) {
-      videoLayer.classList.add('show-video-controls');
-    } else {
-      videoLayer.classList.remove('show-video-controls');
-    }
-  }
-
-  function onVideoPlaying() {
-    btnPlayVideo.setAttribute('hidden', 'hidden');
-    btnReplayVideo.setAttribute('hidden', 'hidden');
-    videoLayer.classList.add('is-playing');
-    setVideoControlsVisible(false);
-  }
-
-  function onVideoIdleControls() {
-    videoLayer.classList.remove('is-playing');
-    setVideoControlsVisible(true);
-  }
-
-  function invokeVideoPlay(generation) {
-    var playPromise;
-    try {
-      playPromise = revealVideo.play();
-    } catch (err) {
-      if (!isPlayAbortError(err)) {
-        showBootError('Video play failed: ' + (err.message || String(err)));
-      }
-      return;
-    }
-
-    function handleRejected(err) {
-      if (generation !== videoPlayGeneration) return;
-      if (isPlayAbortError(err)) return;
-      showBootError('Video play failed: ' + (err.message || String(err)));
-    }
-
-    if (playPromise && playPromise.then) {
-      playPromise
-        .then(function () {
-          if (generation !== videoPlayGeneration) return;
-          onVideoPlaying();
-        })
-        .catch(handleRejected);
-    } else {
-      onVideoPlaying();
-    }
-  }
-
-  function startRevealPlayback(restart) {
-    var generation = ++videoPlayGeneration;
-
-    if (restart) {
-      function afterSeek() {
-        if (generation !== videoPlayGeneration) return;
-        invokeVideoPlay(generation);
-      }
-      function onSeeked() {
-        revealVideo.removeEventListener('seeked', onSeeked);
-        afterSeek();
-      }
-      revealVideo.addEventListener('seeked', onSeeked);
-      try {
-        revealVideo.currentTime = 0;
-      } catch (e) {
-        revealVideo.removeEventListener('seeked', onSeeked);
-        afterSeek();
-        return;
-      }
-      if (revealVideo.currentTime === 0 && !revealVideo.seeking) {
-        revealVideo.removeEventListener('seeked', onSeeked);
-        afterSeek();
-      }
-      return;
-    }
-
-    invokeVideoPlay(generation);
   }
 
   function isTv() {
     return document.documentElement.getAttribute('data-device') === 'tv';
   }
 
-  function loadStep() {
+  function safePlay() {
     try {
-      var saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && STEPS.indexOf(saved) !== -1) {
-        state.step = saved;
+      var p = revealVideo.play();
+      if (p && p.catch) {
+        p.catch(function () {});
       }
     } catch (e) {}
   }
 
-  function saveStep() {
+  function syncVideoUi() {
+    if (!videoLayer || videoLayer.hasAttribute('hidden')) return;
+    var showPauseHint = revealVideo.paused || revealVideo.ended;
+    if (showPauseHint) {
+      playHint.removeAttribute('hidden');
+      btnReplay.removeAttribute('hidden');
+    } else {
+      playHint.setAttribute('hidden', 'hidden');
+      btnReplay.setAttribute('hidden', 'hidden');
+    }
+    if (revealVideo.ended && isTv()) {
+      btnReplay.focus();
+    }
+  }
+
+  function togglePlayPause() {
+    if (revealVideo.paused || revealVideo.ended) {
+      if (revealVideo.ended) {
+        try {
+          revealVideo.currentTime = 0;
+        } catch (e) {}
+      }
+      safePlay();
+    } else {
+      revealVideo.pause();
+    }
+    syncVideoUi();
+  }
+
+  function replayVideo() {
+    revealVideo.pause();
     try {
-      localStorage.setItem(STORAGE_KEY, state.step);
+      revealVideo.currentTime = 0;
     } catch (e) {}
+    safePlay();
+    syncVideoUi();
+  }
+
+  function enterVideoScreen() {
+    appEl.setAttribute('hidden', 'hidden');
+    videoLayer.removeAttribute('hidden');
+    syncVideoUi();
+    safePlay();
+    window.setTimeout(syncVideoUi, 200);
+    if (isTv()) {
+      videoStage.focus();
+    }
+  }
+
+  function leaveVideoScreen() {
+    try {
+      revealVideo.pause();
+    } catch (e) {}
+    videoLayer.setAttribute('hidden', 'hidden');
+    appEl.removeAttribute('hidden');
   }
 
   function locked() {
@@ -217,24 +188,31 @@
   }
 
   function go(step) {
+    if (state.step === 'video' && step !== 'video') {
+      leaveVideoScreen();
+    }
     state.step = step;
-    saveStep();
     if (step === 'video') {
-      document.getElementById('app').setAttribute('hidden', 'hidden');
-      videoLayer.removeAttribute('hidden');
-      videoPlayGeneration += 1;
-      onVideoIdleControls();
-      btnPlayVideo.removeAttribute('hidden');
-      btnReplayVideo.setAttribute('hidden', 'hidden');
-      try {
-        revealVideo.pause();
-      } catch (e) {}
+      enterVideoScreen();
       return;
     }
-    document.getElementById('app').removeAttribute('hidden');
-    videoLayer.setAttribute('hidden', 'hidden');
     render();
   }
+
+  function goBackStep() {
+    var prev = STEP_BACK[state.step];
+    if (!prev) {
+      return false;
+    }
+    if (state.step === 'video') {
+      leaveVideoScreen();
+    }
+    state.step = prev;
+    render();
+    return true;
+  }
+
+  window.secretSurpriseGoBack = goBackStep;
 
   function renderWelcome() {
     setHtml(
@@ -469,54 +447,45 @@
     );
     document.getElementById('btn-wait').onclick = function () {
       go('video');
-      btnPlayVideo.focus();
     };
   }
 
   function render() {
     state.useTiles = isTv();
+    appEl.removeAttribute('hidden');
+    videoLayer.setAttribute('hidden', 'hidden');
     if (state.step === 'welcome') renderWelcome();
     else if (state.step === 'password') renderPassword();
     else if (state.step === 'q1') renderQuestion(0);
     else if (state.step === 'q2') renderQuestion(1);
     else if (state.step === 'q3') renderQuestion(2);
     else if (state.step === 'wait') renderWait();
-    else if (state.step === 'video') go('video');
+    else if (state.step === 'video') enterVideoScreen();
   }
 
-  btnPlayVideo.onclick = function () {
-    startRevealPlayback(false);
-  };
-  btnReplayVideo.onclick = function () {
-    onVideoIdleControls();
-    btnReplayVideo.setAttribute('hidden', 'hidden');
-    startRevealPlayback(true);
-  };
-  revealVideo.onended = function () {
-    onVideoIdleControls();
-    btnPlayVideo.setAttribute('hidden', 'hidden');
-    btnReplayVideo.removeAttribute('hidden');
-    btnReplayVideo.focus();
-  };
-
-  function onVideoSurfaceActivate() {
-    if (!videoLayer || videoLayer.hasAttribute('hidden')) return;
-    if (revealVideo.ended) {
-      onVideoIdleControls();
-      btnPlayVideo.setAttribute('hidden', 'hidden');
-      btnReplayVideo.removeAttribute('hidden');
-      btnReplayVideo.focus();
-      return;
-    }
-    if (videoLayer.classList.contains('is-playing') && !revealVideo.paused) {
-      setVideoControlsVisible(!videoLayer.classList.contains('show-video-controls'));
-    }
+  if (videoStage) {
+    videoStage.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      togglePlayPause();
+    });
+    videoStage.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'MediaPlayPause') {
+        ev.preventDefault();
+        togglePlayPause();
+      }
+    });
   }
 
-  if (videoFrame) {
-    videoFrame.addEventListener('click', onVideoSurfaceActivate);
+  if (btnReplay) {
+    btnReplay.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      replayVideo();
+    });
   }
-  revealVideo.addEventListener('click', onVideoSurfaceActivate);
+
+  revealVideo.addEventListener('play', syncVideoUi);
+  revealVideo.addEventListener('pause', syncVideoUi);
+  revealVideo.addEventListener('ended', syncVideoUi);
 
   document.addEventListener('keydown', function (ev) {
     if (
@@ -525,27 +494,41 @@
       document.activeElement.tagName === 'BUTTON'
     ) {
       document.activeElement.click();
+      return;
+    }
+
+    if (videoLayer.hasAttribute('hidden')) return;
+
+    if (
+      ev.key === 'MediaPlayPause' ||
+      ev.key === 'Play' ||
+      ev.key === 'Pause'
+    ) {
+      if (document.activeElement === btnReplay) return;
+      ev.preventDefault();
+      togglePlayPause();
     }
   });
+
+  function clearSavedProgress() {
+    try {
+      localStorage.removeItem('secret-surprise-vanilla-v1');
+      localStorage.removeItem('secret-surprise-vanilla-v2');
+      localStorage.removeItem('secret-surprise-vanilla-v3');
+    } catch (e) {}
+  }
 
   function init() {
     if (!mainEl) {
       showBootError('App shell missing');
       return;
     }
-    loadStep();
-    render();
-    if (state.step === 'video') {
-      document.getElementById('app').setAttribute('hidden', 'hidden');
-      videoLayer.removeAttribute('hidden');
-      onVideoIdleControls();
-      btnPlayVideo.removeAttribute('hidden');
-      btnReplayVideo.setAttribute('hidden', 'hidden');
-      if (revealVideo.ended) {
-        btnPlayVideo.setAttribute('hidden', 'hidden');
-        btnReplayVideo.removeAttribute('hidden');
-      }
+    if (location.search.indexOf('e2e=1') !== -1 && revealVideo) {
+      revealVideo.src = 'assets/test-reveal.mp4';
     }
+    clearSavedProgress();
+    state.step = 'welcome';
+    render();
   }
 
   if (document.readyState === 'loading') {
@@ -556,6 +539,8 @@
 
   window.addEventListener('secretsurprise:device', function () {
     state.useTiles = isTv();
-    render();
+    if (state.step !== 'video') {
+      render();
+    }
   });
 })();

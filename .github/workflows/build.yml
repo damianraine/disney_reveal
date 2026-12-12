@@ -16,6 +16,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Playwright vanilla video checks
+        run: |
+          set -euo pipefail
+          npm install --no-save playwright@1.66.0
+          npx playwright install chromium
+          node scripts/vanilla-video-check.mjs
+
       - name: Bundle vanilla web app into APK assets
         run: |
           chmod +x scripts/sync-web-to-firetv.sh
