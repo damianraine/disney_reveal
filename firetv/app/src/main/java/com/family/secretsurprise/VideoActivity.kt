@@ -37,6 +37,7 @@ class VideoActivity : AppCompatActivity() {
                     if (playbackState == Player.STATE_ENDED) {
                         playerView.controllerShowTimeoutMs = 0
                         playerView.showController()
+                        finish()
                     } else if (playbackState == Player.STATE_READY && exoPlayer.isPlaying) {
                         playerView.controllerShowTimeoutMs = 5000
                     }
