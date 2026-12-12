@@ -15,3 +15,5 @@ firetv/build/
 firetv/local.properties
 *.apk
 !docs/screenshots/**
+# Generated on sync (from app-www/assets/reveal.mp4)
+firetv/app/src/main/res/raw/reveal.mp4

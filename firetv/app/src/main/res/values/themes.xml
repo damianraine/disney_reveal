@@ -6,4 +6,9 @@
         <item name="android:navigationBarColor">#0D0518</item>
         <item name="android:statusBarColor">#0D0518</item>
     </style>
+
+    <style name="Theme.SecretSurprise.Video" parent="Theme.SecretSurprise">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>

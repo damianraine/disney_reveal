@@ -76,6 +76,7 @@ jobs:
           printf 'versionCode=%s\nversionName=%s\n' \
             "${SECRET_VERSION_CODE}" "${SECRET_VERSION_NAME}" > ../dist/version-meta.properties
           "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose ../dist/disney-reveal.apk
+          node ../scripts/verify-apk-reveal.mjs ../dist/disney-reveal.apk
 
       - uses: actions/upload-artifact@v4
         with:
