@@ -1,6 +1,7 @@
 package com.family.secretsurprise
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -26,18 +27,24 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private lateinit var assetLoader: WebViewAssetLoader
     private val startUrl = "$APP_ORIGIN/assets/www/index.html"
-    private var reloadOnNextResume = false
-    private var openedRevealVideo = false
+    private val countdownUrl = "$startUrl#countdown"
+    private var reloadWelcomeOnNextResume = false
+    private var returningFromRevealVideo = false
+    private var pendingShowCountdown = false
 
     private val revealLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            openedRevealVideo = false
-            notifyRevealFinished()
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            returningFromRevealVideo = false
+            if (result.resultCode == Activity.RESULT_OK) {
+                showCountdownInWeb()
+            }
         }
 
     companion object {
         private const val TAG = "SecretSurprise"
         private const val APP_ORIGIN = "https://appassets.androidplatform.net"
+        private const val STATE_RETURNING_FROM_VIDEO = "state_returning_from_video"
+        private const val STATE_PENDING_COUNTDOWN = "state_pending_countdown"
     }
 
     private fun isTelevision(): Boolean {
@@ -45,15 +52,32 @@ class MainActivity : AppCompatActivity() {
         return mode == Configuration.UI_MODE_TYPE_TELEVISION
     }
 
-    private fun notifyRevealFinished() {
+    private fun showCountdownInWeb() {
+        pendingShowCountdown = true
         webView.evaluateJavascript(
-            "if(window.secretSurpriseAfterReveal){window.secretSurpriseAfterReveal();}",
-            null,
-        )
+            "(function(){if(window.showCountdown){window.showCountdown();return true;}return false;})();",
+        ) { handled ->
+            if (handled == "true") {
+                pendingShowCountdown = false
+            } else {
+                webView.loadUrl(countdownUrl)
+            }
+        }
+    }
+
+    private fun injectCountdownIfNeeded(view: WebView?, url: String?) {
+        if (!pendingShowCountdown && url?.contains("#countdown") != true) {
+            return
+        }
+        view?.evaluateJavascript(
+            "if(window.showCountdown){window.showCountdown();}",
+        ) {
+            pendingShowCountdown = false
+        }
     }
 
     fun launchRevealVideo(autoPlay: Boolean = true) {
-        openedRevealVideo = true
+        returningFromRevealVideo = true
         revealLauncher.launch(
             Intent(this, VideoActivity::class.java)
                 .putExtra(VideoActivity.EXTRA_AUTO_PLAY, autoPlay),
@@ -70,6 +94,13 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            returningFromRevealVideo =
+                savedInstanceState.getBoolean(STATE_RETURNING_FROM_VIDEO, false)
+            pendingShowCountdown =
+                savedInstanceState.getBoolean(STATE_PENDING_COUNTDOWN, false)
+        }
+
         webView = WebView(this)
         webView.setBackgroundColor(Color.parseColor("#0D0518"))
         setContentView(webView)
@@ -154,6 +185,7 @@ class MainActivity : AppCompatActivity() {
                         "window.dispatchEvent(new Event('secretsurprise:device'));",
                     null,
                 )
+                injectCountdownIfNeeded(view, url)
             }
 
             override fun onReceivedError(
@@ -172,8 +204,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        Log.i(TAG, "Loading $startUrl")
-        webView.loadUrl(startUrl)
+        val initialUrl = if (pendingShowCountdown) countdownUrl else startUrl
+        Log.i(TAG, "Loading $initialUrl")
+        webView.loadUrl(initialUrl)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_RETURNING_FROM_VIDEO, returningFromRevealVideo)
+        outState.putBoolean(STATE_PENDING_COUNTDOWN, pendingShowCountdown)
     }
 
     private fun showNativeFallback(message: String) {
@@ -205,28 +244,23 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!openedRevealVideo) {
-            reloadOnNextResume = true
+        if (!returningFromRevealVideo) {
+            reloadWelcomeOnNextResume = true
         }
-    }
-
-    override fun onRestart() {
-        super.onRestart()
-        reloadOnNextResume = true
-    }
-
-    override fun onPause() {
-        super.onPause()
-        webView.onPause()
     }
 
     override fun onResume() {
         super.onResume()
         webView.onResume()
-        if (reloadOnNextResume) {
-            reloadOnNextResume = false
+        if (reloadWelcomeOnNextResume && !returningFromRevealVideo && !pendingShowCountdown) {
+            reloadWelcomeOnNextResume = false
             webView.loadUrl(startUrl)
         }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        webView.onPause()
     }
 
     override fun onDestroy() {

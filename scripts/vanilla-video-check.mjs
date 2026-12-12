@@ -83,7 +83,7 @@ async function runViewport(label, viewport) {
   }
 
   await page.evaluate(() => {
-    if (window.secretSurpriseAfterReveal) window.secretSurpriseAfterReveal()
+    if (window.showCountdown) window.showCountdown()
   })
   await page.getByText(/Disney World countdown/i).waitFor({ timeout: 5000 })
   await page.getByText(/\d+ days/).waitFor()
@@ -101,7 +101,10 @@ async function runViewport(label, viewport) {
     throw new Error(`${label}: HTML video element should be removed`)
   }
 
-  await page.reload({ waitUntil: 'networkidle' })
+  await page.goto(`${baseUrl}/#countdown`, { waitUntil: 'networkidle' })
+  await page.getByText(/Disney World countdown/i).waitFor({ timeout: 8000 })
+
+  await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' })
   await page.getByRole('button', { name: /confirm/i }).waitFor({ timeout: 8000 })
   if (!(await page.getByText('Welcome, brave explorers!').isVisible())) {
     throw new Error(`${label}: reload should start at welcome`)
