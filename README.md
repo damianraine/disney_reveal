@@ -18,7 +18,7 @@ First-time setup on the repo:
 1. GitHub → **Settings → Pages → Build and deployment → Source**: **GitHub Actions**
 2. Merge to `main`; open the workflow run and confirm deployment.
 
-Progress is saved in `localStorage` per device (reload may resume where you left off). Clear site data to start over.
+Each app launch starts fresh at the welcome screen (no saved progress).
 
 ## Fire TV APK
 
