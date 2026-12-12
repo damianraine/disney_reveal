@@ -11,8 +11,10 @@ android {
         applicationId = "com.family.secretsurprise"
         minSdk = 22
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode =
+            providers.gradleProperty("secretVersionCode").orNull?.toInt() ?: 1
+        versionName =
+            providers.gradleProperty("secretVersionName").orNull ?: "1.0.0"
     }
 
     buildTypes {

@@ -3,6 +3,7 @@ web/dist/
 web/.env
 .DS_Store
 *.log
+dist/
 .firetv-local/
 firetv/.gradle/
 firetv/app/build/

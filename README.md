@@ -24,11 +24,11 @@ Progress is saved in `localStorage` per device (reload may resume where you left
 
 ### Download
 
-On every push to `main` and on pull requests, workflow **Build Fire TV APK** uploads:
+Every push to `main` publishes a rolling **continuous** release (same pattern as [NetSky](https://github.com/damianraine/netsky)):
 
-`secret-surprise-firetv-apk` → `app-release-unsigned.apk`
+**https://github.com/damianraine/disney_reveal/releases/download/continuous/disney-reveal.apk**
 
-Open **Actions** → latest run → **Artifacts**.
+CI auto-bumps `versionCode` / `versionName` (see `.github/workflows/build.yml`). PR builds also upload the `disney-reveal-apk` artifact for testing.
 
 Build locally:
 
