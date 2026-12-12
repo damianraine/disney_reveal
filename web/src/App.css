@@ -1,0 +1,197 @@
+.app-shell {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  z-index: 1;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: clamp(0.75rem, 2vw, 1.25rem);
+  z-index: 2;
+}
+
+.castle-icon {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  filter: drop-shadow(0 0 8px rgba(255, 215, 120, 0.5));
+}
+
+.app-header-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+  color: rgba(255, 233, 168, 0.85);
+  letter-spacing: 0.08em;
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(0.75rem, 3vw, 2rem) clamp(0.5rem, 2vw, 1rem) 2.5rem;
+  z-index: 2;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: rgba(255, 215, 120, 0.75);
+  margin: 0 0 0.75rem;
+  text-align: center;
+}
+
+.title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: clamp(1.5rem, 4.5vw, 2.35rem);
+  line-height: 1.25;
+  color: #fff8e7;
+  text-align: center;
+  margin: 0 0 1rem;
+  text-shadow: 0 2px 20px rgba(255, 215, 120, 0.25);
+}
+
+.title--question {
+  font-size: clamp(1.25rem, 3.8vw, 2rem);
+}
+
+.lead {
+  font-size: clamp(1.05rem, 2.8vw, 1.35rem);
+  line-height: 1.55;
+  color: rgba(232, 213, 255, 0.92);
+  text-align: center;
+  margin: 0 0 1.75rem;
+  max-width: 36em;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.feedback {
+  text-align: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+}
+
+.feedback--warn {
+  color: #ffb4c0;
+  background: rgba(201, 24, 74, 0.2);
+  border: 1px solid rgba(255, 77, 109, 0.4);
+}
+
+.feedback--ok {
+  color: #c8ffb3;
+  background: rgba(80, 200, 120, 0.15);
+  border: 1px solid rgba(120, 255, 160, 0.35);
+}
+
+.countdown {
+  display: block;
+  font-weight: 800;
+  margin-top: 0.35rem;
+  color: #ffd700;
+}
+
+.input-mode-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.password-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.text-input {
+  width: 100%;
+  max-width: 22rem;
+  font-size: clamp(1.25rem, 3vw, 1.6rem);
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 215, 120, 0.45);
+  background: rgba(0, 0, 0, 0.4);
+  color: #ffd700;
+  outline: none;
+}
+
+.text-input:focus {
+  border-color: #ffd700;
+  box-shadow: 0 0 0 4px rgba(255, 215, 120, 0.35);
+}
+
+.text-input:disabled {
+  opacity: 0.5;
+}
+
+.options-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.option-btn {
+  width: 100%;
+  border-radius: 16px !important;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.35;
+  padding: 1.1rem 1.25rem !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.app-main--video {
+  padding: 0;
+  align-items: stretch;
+}
+
+.video-end-text {
+  font-family: 'Cinzel Decorative', serif;
+  color: #ffe9a8;
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+@media (min-width: 1280px) {
+  .option-btn {
+    font-size: 1.4rem !important;
+    padding: 1.35rem 1.5rem !important;
+  }
+
+  .magic-btn--primary {
+    font-size: 1.5rem;
+    padding: 1.2rem 2.75rem;
+  }
+}

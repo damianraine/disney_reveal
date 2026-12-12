@@ -1,0 +1,87 @@
+.magic-btn {
+  position: relative;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+  padding: clamp(0.85rem, 2vw, 1.1rem) clamp(1.5rem, 4vw, 2.25rem);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+  outline: none;
+}
+
+.magic-btn--primary {
+  color: #1a0a2e;
+  background: linear-gradient(180deg, #ffe566 0%, #ffd700 40%, #c9a227 100%);
+  box-shadow:
+    0 4px 0 #8b6914,
+    0 8px 24px rgba(255, 215, 0, 0.35);
+}
+
+.magic-btn--secondary {
+  color: #ffe9a8;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 215, 120, 0.45);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.magic-btn--tile {
+  font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+  padding: 0.65rem 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 12px;
+  color: #1a0a2e;
+  background: linear-gradient(180deg, #f0e6ff 0%, #d4c4f0 100%);
+  box-shadow: 0 3px 0 #6b5b8a;
+}
+
+.magic-btn-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 60%
+  );
+  transform: translateX(-100%);
+  transition: transform 0.5s ease;
+}
+
+.magic-btn:hover:not(:disabled) .magic-btn-shine,
+.magic-btn:focus-visible .magic-btn-shine {
+  transform: translateX(100%);
+}
+
+.magic-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.magic-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.magic-btn--primary:active:not(:disabled) {
+  box-shadow:
+    0 2px 0 #8b6914,
+    0 4px 12px rgba(255, 215, 0, 0.25);
+}
+
+.magic-btn:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 6px rgba(255, 215, 120, 0.5),
+    0 8px 24px rgba(255, 215, 0, 0.35);
+}
+
+.magic-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}

@@ -1,0 +1,69 @@
+.letter-keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+
+.letter-display {
+  min-height: 3.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px dashed rgba(255, 215, 120, 0.35);
+}
+
+.letter-placeholder {
+  color: rgba(232, 213, 255, 0.55);
+  font-size: 1.05rem;
+}
+
+.letter-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2.5rem;
+  padding: 0 0.35rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #ffd700;
+  text-transform: uppercase;
+  background: rgba(255, 215, 120, 0.12);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 215, 120, 0.3);
+}
+
+.letter-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.letter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+}
+
+.letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+@media (min-width: 900px) {
+  .magic-btn--tile {
+    min-width: 3.25rem;
+    min-height: 3.25rem;
+    font-size: 1.2rem;
+  }
+}

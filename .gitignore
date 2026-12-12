@@ -1,0 +1,12 @@
+node_modules/
+web/dist/
+web/.env
+.DS_Store
+*.log
+.firetv-local/
+firetv/.gradle/
+firetv/app/build/
+firetv/build/
+firetv/local.properties
+*.apk
+!docs/screenshots/**
