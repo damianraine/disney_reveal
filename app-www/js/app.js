@@ -158,7 +158,13 @@
     render();
   }
 
+  window.showCountdown = showCountdownStep;
   window.secretSurpriseAfterReveal = showCountdownStep;
+
+  function shouldOpenCountdownFromUrl() {
+    if (location.hash === '#countdown') return true;
+    return /(?:\?|&)countdown=1(?:&|$)/.test(location.search);
+  }
 
   function locked() {
     return Date.now() < state.lockoutUntil;
@@ -534,8 +540,12 @@
       return;
     }
     clearSavedProgress();
-    state.step = 'welcome';
     state.videoAutoLaunched = false;
+    if (shouldOpenCountdownFromUrl()) {
+      state.step = 'countdown';
+    } else {
+      state.step = 'welcome';
+    }
     render();
   }
 

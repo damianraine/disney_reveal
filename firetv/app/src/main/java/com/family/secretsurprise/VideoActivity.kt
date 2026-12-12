@@ -1,5 +1,6 @@
 package com.family.secretsurprise
 
+import android.app.Activity
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
@@ -37,6 +38,7 @@ class VideoActivity : AppCompatActivity() {
                     if (playbackState == Player.STATE_ENDED) {
                         playerView.controllerShowTimeoutMs = 0
                         playerView.showController()
+                        setResult(Activity.RESULT_OK)
                         finish()
                     } else if (playbackState == Player.STATE_READY && exoPlayer.isPlaying) {
                         playerView.controllerShowTimeoutMs = 5000
@@ -71,6 +73,7 @@ class VideoActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
+            setResult(Activity.RESULT_OK)
             finish()
             return true
         }
