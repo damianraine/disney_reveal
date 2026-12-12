@@ -1,0 +1,270 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #0d0518;
+  color: #f8f4ff;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+.app {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 80% at 50% 0%, #3d1f6e 0%, #1a0a2e 45%, #0d0518 100%);
+  opacity: 1;
+}
+
+.top-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+.top-bar-icon {
+  font-size: 1.75rem;
+}
+
+.top-bar-title {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffe9a8;
+}
+
+.main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 1rem 2rem;
+}
+
+.card {
+  width: 100%;
+  max-width: 920px;
+  padding: 6px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #f5d76e, #c9a227 40%, #8b6914);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  visibility: visible;
+}
+
+.card-inner {
+  background: linear-gradient(180deg, rgba(35, 18, 65, 0.95), rgba(22, 10, 42, 0.98));
+  border-radius: 20px;
+  padding: 1.5rem 1.25rem;
+  border: 1px solid rgba(255, 215, 120, 0.25);
+  text-align: center;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffd700;
+  margin: 0 0 0.75rem;
+}
+
+.title {
+  font-size: clamp(1.35rem, 4vw, 2rem);
+  color: #fff8e7;
+  margin: 0 0 0.85rem;
+  line-height: 1.25;
+}
+
+.lead {
+  font-size: clamp(1rem, 2.8vw, 1.2rem);
+  color: #e8d5ff;
+  margin: 0 0 1.25rem;
+}
+
+.btn-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.85rem 1.25rem;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.05rem;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  opacity: 1;
+  visibility: visible;
+}
+
+.btn-gold {
+  color: #1a0a2e;
+  background: linear-gradient(180deg, #ffe566, #ffd700 45%, #c9a227);
+  box-shadow: 0 4px 0 #8b6914;
+}
+
+.btn-outline {
+  color: #ffe9a8;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 215, 120, 0.45);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn:focus {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.text-input {
+  width: 100%;
+  max-width: 20rem;
+  margin: 0 auto 1rem;
+  display: block;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.25rem;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 215, 120, 0.45);
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffd700;
+}
+
+.letter-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+  margin: 0.75rem 0;
+}
+
+.letter-grid .btn {
+  width: auto;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+.feedback {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.feedback-warn {
+  background: rgba(201, 24, 74, 0.25);
+  color: #ffb4c0;
+  border: 1px solid rgba(255, 77, 109, 0.4);
+}
+
+.feedback-ok {
+  background: rgba(80, 200, 120, 0.2);
+  color: #c8ffb3;
+}
+
+.error-toast {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: #c9184a;
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+
+.video-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-layer[hidden] {
+  display: none !important;
+}
+
+.reveal-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.video-controls {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+}
+
+html[data-device='tv'] .btn,
+html[data-device='tv'] .text-input {
+  min-height: 3.25rem;
+  font-size: 1.15rem;
+}
+
+@media (min-width: 1280px) {
+  .btn {
+    font-size: 1.25rem;
+    min-height: 3.35rem;
+  }
+  .card-inner {
+    padding: 2rem 2.5rem;
+  }
+}

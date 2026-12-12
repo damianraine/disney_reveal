@@ -6,7 +6,10 @@ web/.env
 dist/
 .firetv-local/
 firetv/.gradle/
-firetv/app/src/main/assets/www/
+firetv/app/src/main/assets/index.html
+firetv/app/src/main/assets/js/
+firetv/app/src/main/assets/css/
+firetv/app/src/main/assets/assets/
 firetv/app/build/
 firetv/build/
 firetv/local.properties
