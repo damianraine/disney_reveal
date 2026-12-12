@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var STORAGE_KEY = 'secret-surprise-vanilla-v2';
+  var STORAGE_KEY = 'secret-surprise-vanilla-v3';
   var LOCKOUT_MS = 10000;
   var PASSWORD = 'MICKEY';
 
@@ -10,31 +10,31 @@
   var QUESTIONS = [
     {
       id: 'q1',
-      prompt: "Joey's middle name also belongs to someone else. Who?",
+      prompt: "What's Joey's favourite sport?",
       options: [
-        { id: 'granddad', label: 'Granddad' },
-        { id: 'teacher', label: 'His school teacher' },
-        { id: 'binman', label: 'The bin man' },
+        { id: 'hockey', label: 'Hockey' },
+        { id: 'netball', label: 'Netball' },
+        { id: 'football', label: 'Football' },
       ],
-      correct: 'granddad',
+      correct: 'football',
     },
     {
       id: 'q2',
       prompt: 'Indie-Rose likes putting her hands in the air, and then...',
       options: [
-        { id: 'tickets', label: 'Tickets in the middle' },
         { id: 'scratch', label: 'Scratch her feet' },
+        { id: 'tickles', label: 'Tickles in the middle' },
         { id: 'fart', label: 'Fart' },
       ],
-      correct: 'tickets',
+      correct: 'tickles',
     },
     {
       id: 'q3',
       prompt: "Jasmine's piano teacher is called...",
       options: [
-        { id: 'ed', label: 'Ed' },
         { id: 'bill', label: 'Bill' },
         { id: 'bob', label: 'Bob' },
+        { id: 'ed', label: 'Ed' },
       ],
       correct: 'ed',
     },
@@ -58,9 +58,12 @@
 
   var mainEl = document.getElementById('main');
   var videoLayer = document.getElementById('video-layer');
+  var videoFrame = document.getElementById('video-frame');
   var revealVideo = document.getElementById('reveal-video');
   var btnPlayVideo = document.getElementById('btn-play-video');
   var btnReplayVideo = document.getElementById('btn-replay-video');
+
+  var videoPlayGeneration = 0;
 
   function showBootError(msg) {
     var toast = document.getElementById('error-toast');
@@ -68,6 +71,93 @@
       toast.textContent = 'Error: ' + msg;
       toast.hidden = false;
     }
+  }
+
+  function isPlayAbortError(err) {
+    if (!err) return false;
+    if (err.name === 'AbortError') return true;
+    var text = String(err.message || err);
+    return text.indexOf('interrupted') !== -1 || text.indexOf('AbortError') !== -1;
+  }
+
+  function setVideoControlsVisible(show) {
+    if (!videoLayer) return;
+    if (show) {
+      videoLayer.classList.add('show-video-controls');
+    } else {
+      videoLayer.classList.remove('show-video-controls');
+    }
+  }
+
+  function onVideoPlaying() {
+    btnPlayVideo.setAttribute('hidden', 'hidden');
+    btnReplayVideo.setAttribute('hidden', 'hidden');
+    videoLayer.classList.add('is-playing');
+    setVideoControlsVisible(false);
+  }
+
+  function onVideoIdleControls() {
+    videoLayer.classList.remove('is-playing');
+    setVideoControlsVisible(true);
+  }
+
+  function invokeVideoPlay(generation) {
+    var playPromise;
+    try {
+      playPromise = revealVideo.play();
+    } catch (err) {
+      if (!isPlayAbortError(err)) {
+        showBootError('Video play failed: ' + (err.message || String(err)));
+      }
+      return;
+    }
+
+    function handleRejected(err) {
+      if (generation !== videoPlayGeneration) return;
+      if (isPlayAbortError(err)) return;
+      showBootError('Video play failed: ' + (err.message || String(err)));
+    }
+
+    if (playPromise && playPromise.then) {
+      playPromise
+        .then(function () {
+          if (generation !== videoPlayGeneration) return;
+          onVideoPlaying();
+        })
+        .catch(handleRejected);
+    } else {
+      onVideoPlaying();
+    }
+  }
+
+  function startRevealPlayback(restart) {
+    var generation = ++videoPlayGeneration;
+
+    if (restart) {
+      function afterSeek() {
+        if (generation !== videoPlayGeneration) return;
+        invokeVideoPlay(generation);
+      }
+      function onSeeked() {
+        revealVideo.removeEventListener('seeked', onSeeked);
+        afterSeek();
+      }
+      revealVideo.addEventListener('seeked', onSeeked);
+      try {
+        revealVideo.currentTime = 0;
+      } catch (e) {
+        revealVideo.removeEventListener('seeked', onSeeked);
+        afterSeek();
+        return;
+      }
+      if (revealVideo.currentTime === 0 && !revealVideo.seeking) {
+        revealVideo.removeEventListener('seeked', onSeeked);
+        afterSeek();
+      }
+      return;
+    }
+
+    invokeVideoPlay(generation);
   }
 
   function isTv() {
@@ -132,6 +222,13 @@
     if (step === 'video') {
       document.getElementById('app').setAttribute('hidden', 'hidden');
       videoLayer.removeAttribute('hidden');
+      videoPlayGeneration += 1;
+      onVideoIdleControls();
+      btnPlayVideo.removeAttribute('hidden');
+      btnReplayVideo.setAttribute('hidden', 'hidden');
+      try {
+        revealVideo.pause();
+      } catch (e) {}
       return;
     }
     document.getElementById('app').removeAttribute('hidden');
@@ -387,34 +484,39 @@
     else if (state.step === 'video') go('video');
   }
 
-  function playVideo() {
-    try {
-      revealVideo.currentTime = 0;
-      var p = revealVideo.play();
-      if (p && p.then) {
-        p.then(function () {
-          btnPlayVideo.setAttribute('hidden', 'hidden');
-        }).catch(function (err) {
-          showBootError('Video play failed: ' + err);
-        });
-      } else {
-        btnPlayVideo.setAttribute('hidden', 'hidden');
-      }
-    } catch (e) {
-      showBootError(e.message || String(e));
-    }
-  }
-
-  btnPlayVideo.onclick = playVideo;
+  btnPlayVideo.onclick = function () {
+    startRevealPlayback(false);
+  };
   btnReplayVideo.onclick = function () {
+    onVideoIdleControls();
     btnReplayVideo.setAttribute('hidden', 'hidden');
-    btnPlayVideo.removeAttribute('hidden');
-    playVideo();
+    startRevealPlayback(true);
   };
   revealVideo.onended = function () {
+    onVideoIdleControls();
+    btnPlayVideo.setAttribute('hidden', 'hidden');
     btnReplayVideo.removeAttribute('hidden');
     btnReplayVideo.focus();
   };
+
+  function onVideoSurfaceActivate() {
+    if (!videoLayer || videoLayer.hasAttribute('hidden')) return;
+    if (revealVideo.ended) {
+      onVideoIdleControls();
+      btnPlayVideo.setAttribute('hidden', 'hidden');
+      btnReplayVideo.removeAttribute('hidden');
+      btnReplayVideo.focus();
+      return;
+    }
+    if (videoLayer.classList.contains('is-playing') && !revealVideo.paused) {
+      setVideoControlsVisible(!videoLayer.classList.contains('show-video-controls'));
+    }
+  }
+
+  if (videoFrame) {
+    videoFrame.addEventListener('click', onVideoSurfaceActivate);
+  }
+  revealVideo.addEventListener('click', onVideoSurfaceActivate);
 
   document.addEventListener('keydown', function (ev) {
     if (
@@ -436,6 +538,13 @@
     if (state.step === 'video') {
       document.getElementById('app').setAttribute('hidden', 'hidden');
       videoLayer.removeAttribute('hidden');
+      onVideoIdleControls();
+      btnPlayVideo.removeAttribute('hidden');
+      btnReplayVideo.setAttribute('hidden', 'hidden');
+      if (revealVideo.ended) {
+        btnPlayVideo.setAttribute('hidden', 'hidden');
+        btnReplayVideo.removeAttribute('hidden');
+      }
     }
   }
 
