@@ -41,7 +41,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
 
         assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/www/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/www/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
         with(webView.settings) {
@@ -136,7 +136,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val startUrl = "$APP_ORIGIN/www/index.html"
+        val startUrl = "$APP_ORIGIN/assets/www/index.html"
         Log.i(TAG, "Loading $startUrl")
         webView.loadUrl(startUrl)
     }

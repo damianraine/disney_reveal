@@ -16,29 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: Install web dependencies
-        working-directory: web
-        run: npm ci
-
-      - name: Headless phone/TV button check
-        working-directory: web
-        run: |
-          set -euo pipefail
-          VITE_BASE_PATH=./ npm run build
-          npx playwright install chromium
-          npx vite preview --host 127.0.0.1 --port 4173 &
-          PREVIEW_PID=$!
-          sleep 2
-          TEST_BASE_URL=http://127.0.0.1:4173 node scripts/headless-buttons-check.mjs
-          kill "$PREVIEW_PID"
-
-      - name: Bundle web assets for Fire TV
+      - name: Bundle vanilla web app into APK assets
         run: |
           chmod +x scripts/sync-web-to-firetv.sh
           ./scripts/sync-web-to-firetv.sh
@@ -73,7 +51,6 @@ jobs:
           VERSION_NAME="1.0.${VERSION_CODE}"
           echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
-          echo "Secret Surprise versionCode=${VERSION_CODE} versionName=${VERSION_NAME}"
 
       - name: Assemble and export Fire TV APK
         env:
@@ -95,6 +72,38 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  emulator-verify:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: disney-reveal-apk
+          path: dist
+
+      - name: Emulator API 30 — welcome + password screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            chmod +x scripts/emulator-verify-vanilla.sh
+            scripts/emulator-verify-vanilla.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-screenshots
+          path: |
+            dist/emulator-welcome.png
+            dist/emulator-password.png
+          if-no-files-found: error
+
   pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -111,30 +120,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: Build web for GitHub Pages
-        working-directory: web
-        env:
-          VITE_BASE_PATH: /disney_reveal/
+      - name: Prepare GitHub Pages static site
         run: |
-          npm ci
-          npm run build
+          mkdir -p pages-out
+          cp -a app-www/. pages-out/
+          sed -i 's|<head>|<head><base href="/disney_reveal/">|' pages-out/index.html
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: pages-out
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
 
   release:
-    needs: build
+    needs: [build, emulator-verify]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     concurrency:
       group: disney-reveal-apk-publish
@@ -156,35 +157,19 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          TAG="continuous"
+          TITLE="Secret Surprise continuous"
+          FLAGS=(--prerelease --latest=false)
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF#refs/tags/}"
             TITLE="Secret Surprise ${TAG}"
             FLAGS=(--latest)
-          else
-            TAG="continuous"
-            TITLE="Secret Surprise continuous"
-            FLAGS=(--prerelease --latest=false)
           fi
           VERSION_CODE="$(sed -n 's/^versionCode=//p' dist/version-meta.properties)"
           VERSION_NAME="$(sed -n 's/^versionName=//p' dist/version-meta.properties)"
-          test -n "${VERSION_CODE}"
-          test -n "${VERSION_NAME}"
           NOTES="versionName: ${VERSION_NAME}
           versionCode: ${VERSION_CODE}
-
-          Built from ${GITHUB_SHA}.
-
-          Signed sideload APK (stable key in-repo) for Amazon Fire TV and Android phones.
-          If you installed an older unsigned build, uninstall it once before updating.
-
-          Phone web app: https://damianraine.github.io/disney_reveal/
-
-          Install on Fire TV (Downloader sideload or adb):
-
-              adb connect <fire-tv-ip>
-              adb install -r disney-reveal.apk
-
-          The same file name is replaced on every build of this tag, so the download address stays put."
+          Vanilla HTML/JS UI verified on API 30 emulator."
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release edit "${TAG}" --title "${TITLE}" --notes "${NOTES}" "${FLAGS[@]}"
           else
