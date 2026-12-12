@@ -18,11 +18,13 @@
     <main id="main" class="main" tabindex="-1"></main>
   </div>
   <div id="video-layer" class="video-layer" hidden>
-    <video id="reveal-video" class="reveal-video" playsinline preload="metadata" src="assets/reveal.mp4"></video>
-    <h2 id="video-controls" class="video-controls">
-      <button type="button" class="btn btn-gold" id="btn-play-video">Play reveal</button>
-      <button type="button" class="btn btn-gold" id="btn-replay-video" hidden>Replay</button>
-    </h2>
+    <div class="video-frame" id="video-frame">
+      <video id="reveal-video" class="reveal-video" playsinline preload="metadata" src="assets/reveal.mp4"></video>
+    </div>
+    <nav id="video-controls" class="video-controls" aria-label="Video playback">
+      <button type="button" class="btn btn-gold btn-video-ctl" id="btn-play-video">Play reveal</button>
+      <button type="button" class="btn btn-gold btn-video-ctl" id="btn-replay-video" hidden>Replay</button>
+    </nav>
   </div>
   <script>
     function showBootError(msg) {
