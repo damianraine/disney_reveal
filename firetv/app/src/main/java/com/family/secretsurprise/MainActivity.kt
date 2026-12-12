@@ -2,19 +2,31 @@ package com.family.secretsurprise
 
 import android.annotation.SuppressLint
 import android.content.res.Configuration
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.KeyEvent
 import android.view.View
+import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import androidx.webkit.WebViewAssetLoader
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private lateinit var assetLoader: WebViewAssetLoader
+
+    companion object {
+        private const val TAG = "SecretSurprise"
+        private const val APP_ORIGIN = "https://appassets.androidplatform.net"
+    }
 
     private fun isTelevision(): Boolean {
         val mode = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
@@ -25,20 +37,28 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         webView = WebView(this)
+        webView.setBackgroundColor(Color.parseColor("#0D0518"))
         setContentView(webView)
+
+        assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/www/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
 
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
-            allowFileAccess = true
+            allowFileAccess = false
             allowContentAccess = true
             builtInZoomControls = false
             displayZoomControls = false
             useWideViewPort = true
             loadWithOverviewMode = true
             userAgentString = "${userAgentString} SecretSurpriseApp/1"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            }
         }
 
         webView.isFocusable = true
@@ -47,6 +67,20 @@ class MainActivity : AppCompatActivity() {
 
         webView.webChromeClient = object : WebChromeClient() {
             private var customView: View? = null
+
+            override fun onConsoleMessage(message: ConsoleMessage?): Boolean {
+                message ?: return false
+                Log.println(
+                    when (message.messageLevel()) {
+                        ConsoleMessage.MessageLevel.ERROR -> Log.ERROR
+                        ConsoleMessage.MessageLevel.WARNING -> Log.WARN
+                        else -> Log.INFO
+                    },
+                    TAG,
+                    "JS ${message.sourceId()}:${message.lineNumber()} ${message.message()}",
+                )
+                return true
+            }
 
             override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
                 if (customView != null) {
@@ -66,10 +100,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(
+            override fun shouldInterceptRequest(
                 view: WebView?,
                 request: WebResourceRequest?,
-            ): Boolean = false
+            ): WebResourceResponse? {
+                val url = request?.url ?: return null
+                return assetLoader.shouldInterceptRequest(url)
+            }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
@@ -81,9 +118,39 @@ class MainActivity : AppCompatActivity() {
                     null,
                 )
             }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: android.webkit.WebResourceError?,
+            ) {
+                if (request?.isForMainFrame == true) {
+                    val code = error?.errorCode ?: -1
+                    val desc = error?.description ?: "unknown"
+                    Log.e(TAG, "WebView error: $code $desc")
+                    showNativeFallback(
+                        "Could not load the app ($code). Check storage and try reinstalling.",
+                    )
+                }
+            }
         }
 
-        webView.loadUrl("file:///android_asset/www/index.html")
+        val startUrl = "$APP_ORIGIN/www/index.html"
+        Log.i(TAG, "Loading $startUrl")
+        webView.loadUrl(startUrl)
+    }
+
+    private fun showNativeFallback(message: String) {
+        webView.loadData(
+            """
+            <!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+            <style>body{margin:0;background:#0d0518;color:#ffe9a8;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;text-align:center}
+            h1{font-size:1.4rem}p{opacity:.9}</style></head>
+            <body><div><h1>Secret Surprise</h1><p>${message.replace("<", "")}</p></div></body></html>
+            """.trimIndent(),
+            "text/html",
+            "utf-8",
+        )
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
