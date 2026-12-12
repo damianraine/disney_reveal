@@ -3,9 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
 
-const rootEl = document.getElementById('root')!
-rootEl.setAttribute('data-app-ready', 'true')
-createRoot(rootEl).render(
+createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
   </StrictMode>,
