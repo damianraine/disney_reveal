@@ -62,9 +62,19 @@
         })
         setTimeout(function () {
           var root = document.getElementById('root')
+          if (!root || root.getAttribute('data-app-ready') === 'true') return
+          if (!root.querySelector('button')) {
+            showErr(
+              'Buttons did not appear — the app could not finish loading. Reinstall the latest continuous APK.',
+            )
+            return
+          }
+        }, 6000)
+        setTimeout(function () {
+          var root = document.getElementById('root')
           if (root && root.getAttribute('data-app-ready') !== 'true') {
             showErr(
-              'The app is taking too long to start. If you are offline, connect to the internet once so fonts can load, then reopen.',
+              'The app is taking too long to start. Reinstall the latest continuous APK.',
             )
           }
         }, 12000)

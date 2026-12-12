@@ -15,6 +15,10 @@ export default function App() {
   const [videoPlayNonce, setVideoPlayNonce] = useState(0)
 
   useEffect(() => {
+    document.getElementById('root')?.setAttribute('data-app-ready', 'true')
+  }, [])
+
+  useEffect(() => {
     document.body.dataset.step = step
   }, [step])
 
