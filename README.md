@@ -4,8 +4,8 @@ A magical Christmas “secret app” for **Jasmine, Joey and Indie-Rose**: treas
 
 Works as:
 
-- **Phones / tablets** — responsive web app (host on GitHub Pages)
-- **Fire TV** — installable Android APK (WebView wrapper) with D-pad–friendly UI and on-screen letter keyboard
+- **Phones / tablets** — responsive web app (GitHub Pages) **or the same APK** sideloaded on Android
+- **Fire TV** — that same APK (WebView wrapper): D-pad letter keyboard on TV, soft keyboard + portrait on phones
 
 ## Phone URL (GitHub Pages)
 
@@ -35,7 +35,7 @@ Build locally:
 ```bash
 ./scripts/sync-web-to-firetv.sh
 cd firetv && ./gradlew assembleRelease
-# APK: firetv/app/build/outputs/apk/release/app-release-unsigned.apk
+# APK: firetv/app/build/outputs/apk/release/app-release.apk (signed sideload key)
 ```
 
 ### Install on Fire TV (sideload)
@@ -51,13 +51,15 @@ cd firetv && ./gradlew assembleRelease
 
 1. Enable **Developer options** → **ADB debugging** on the Fire TV.
 2. `adb connect <fire-tv-ip>:5555`
-3. `adb install -r app-release-unsigned.apk`
+3. `adb install -r disney-reveal.apk`
+
+**Android phone:** install the same `disney-reveal.apk` (unknown sources). If an older **unsigned** test build was installed, **uninstall it first** — the signed continuous builds use a new key and cannot upgrade in place.
 
 ### Approach & trade-offs
 
 | Approach | Pros | Cons |
 |----------|------|------|
-| **Web + Fire TV WebView APK (chosen)** | One UI for phone and TV; fast iteration; GitHub Pages for cousins on phones | Needs sideload; unsigned APK; very strict mobile browsers may need an extra **Play reveal** tap if autoplay gesture chain breaks |
+| **Web + universal WebView APK (chosen)** | One APK + one UI for phone and Fire TV; GitHub Pages for browser users | Needs sideload; very strict mobile browsers may need an extra **Play reveal** tap if autoplay gesture chain breaks |
 | Fully native Android TV | Best D-pad/media integration | Two codebases; slower to ship |
 | Hosted URL inside WebView on TV | Smaller APK | Needs network on Christmas morning; more buffering risk |
 

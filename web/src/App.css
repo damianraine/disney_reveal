@@ -161,6 +161,20 @@
   padding: 1.1rem 1.25rem !important;
 }
 
+@media (pointer: coarse) {
+  html[data-device='phone'] .magic-btn,
+  html.android-webview:not([data-device='tv']) .magic-btn {
+    min-height: 3rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  html[data-device='phone'] .option-btn,
+  html.android-webview:not([data-device='tv']) .option-btn {
+    min-height: 3.25rem !important;
+  }
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

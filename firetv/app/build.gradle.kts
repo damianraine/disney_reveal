@@ -17,9 +17,19 @@ android {
             providers.gradleProperty("secretVersionName").orNull ?: "1.0.0"
     }
 
+    signingConfigs {
+        create("sideload") {
+            storeFile = file("secretsurprise-sideload.jks")
+            storePassword = "secretsurprise-sideload"
+            keyAlias = "secretsurprise"
+            keyPassword = "secretsurprise-sideload"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("sideload")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -39,5 +49,4 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.leanback:leanback:1.0.0")
 }
