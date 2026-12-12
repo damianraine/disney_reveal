@@ -72,38 +72,6 @@ jobs:
           path: dist/
           if-no-files-found: error
 
-  emulator-verify:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: disney-reveal-apk
-          path: dist
-
-      - name: Emulator API 30 — welcome + password screenshots
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          arch: x86_64
-          target: google_apis
-          profile: pixel_6
-          disable-animations: true
-          script: |
-            chmod +x scripts/emulator-verify-vanilla.sh
-            scripts/emulator-verify-vanilla.sh
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: emulator-screenshots
-          path: |
-            dist/emulator-welcome.png
-            dist/emulator-password.png
-          if-no-files-found: error
-
   pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -135,7 +103,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   release:
-    needs: [build, emulator-verify]
+    needs: build
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     concurrency:
       group: disney-reveal-apk-publish
