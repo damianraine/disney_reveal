@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.family.secretsurprise"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.family.secretsurprise"

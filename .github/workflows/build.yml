@@ -45,7 +45,7 @@ jobs:
           MANAGER="$(find "${SDK}/cmdline-tools" -type f -name sdkmanager | head -1)"
           test -n "${MANAGER}"
           yes | "${MANAGER}" --sdk_root="${SDK}" --licenses >/dev/null || true
-          "${MANAGER}" --sdk_root="${SDK}" "platforms;android-34" "build-tools;34.0.0"
+          "${MANAGER}" --sdk_root="${SDK}" "platforms;android-35" "build-tools;35.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
 
