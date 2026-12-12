@@ -1,0 +1,179 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Bundle web assets for Fire TV
+        run: |
+          chmod +x scripts/sync-web-to-firetv.sh
+          ./scripts/sync-web-to-firetv.sh
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK packages
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK}" >> "${GITHUB_ENV}"
+          echo "ANDROID_SDK_ROOT=${SDK}" >> "${GITHUB_ENV}"
+          MANAGER="$(find "${SDK}/cmdline-tools" -type f -name sdkmanager | head -1)"
+          test -n "${MANAGER}"
+          yes | "${MANAGER}" --sdk_root="${SDK}" --licenses >/dev/null || true
+          "${MANAGER}" --sdk_root="${SDK}" "platforms;android-35" "build-tools;35.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Resolve app version
+        id: appver
+        run: |
+          set -euo pipefail
+          COMMIT_COUNT="$(git rev-list --count HEAD)"
+          RUN_NUMBER="${{ github.run_number }}"
+          VERSION_CODE=$(( COMMIT_COUNT > RUN_NUMBER ? COMMIT_COUNT : RUN_NUMBER ))
+          MIN_CODE=1
+          if [ "$VERSION_CODE" -lt "$MIN_CODE" ]; then VERSION_CODE="$MIN_CODE"; fi
+          VERSION_NAME="1.0.${VERSION_CODE}"
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Secret Surprise versionCode=${VERSION_CODE} versionName=${VERSION_NAME}"
+
+      - name: Assemble and export Fire TV APK
+        env:
+          SECRET_VERSION_CODE: ${{ steps.appver.outputs.code }}
+          SECRET_VERSION_NAME: ${{ steps.appver.outputs.name }}
+        run: |
+          set -euo pipefail
+          cd firetv
+          ./gradlew :app:assembleRelease exportApk --stacktrace \
+            -PsecretVersionCode="${SECRET_VERSION_CODE}" \
+            -PsecretVersionName="${SECRET_VERSION_NAME}"
+          printf 'versionCode=%s\nversionName=%s\n' \
+            "${SECRET_VERSION_CODE}" "${SECRET_VERSION_NAME}" > ../dist/version-meta.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disney-reveal-apk
+          path: dist/
+          if-no-files-found: error
+
+  pages:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build web for GitHub Pages
+        working-directory: web
+        env:
+          VITE_BASE_PATH: /disney_reveal/
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    concurrency:
+      group: disney-reveal-apk-publish
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: disney-reveal-apk
+          path: dist
+
+      - name: Publish disney-reveal.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+            TITLE="Secret Surprise ${TAG}"
+            FLAGS=(--latest)
+          else
+            TAG="continuous"
+            TITLE="Secret Surprise continuous"
+            FLAGS=(--prerelease --latest=false)
+          fi
+          VERSION_CODE="$(sed -n 's/^versionCode=//p' dist/version-meta.properties)"
+          VERSION_NAME="$(sed -n 's/^versionName=//p' dist/version-meta.properties)"
+          test -n "${VERSION_CODE}"
+          test -n "${VERSION_NAME}"
+          NOTES="versionName: ${VERSION_NAME}
+          versionCode: ${VERSION_CODE}
+
+          Built from ${GITHUB_SHA}.
+
+          Unsigned sideload APK for Amazon Fire TV (WebView wrapper around the Secret Surprise web app).
+
+          Phone web app: https://damianraine.github.io/disney_reveal/
+
+          Install on Fire TV (Downloader sideload or adb):
+
+              adb connect <fire-tv-ip>
+              adb install -r disney-reveal.apk
+
+          The same file name is replaced on every build of this tag, so the download address stays put."
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --title "${TITLE}" --notes "${NOTES}" "${FLAGS[@]}"
+          else
+            gh release create "${TAG}" --title "${TITLE}" --notes "${NOTES}" "${FLAGS[@]}"
+          fi
+          gh release upload "${TAG}" dist/disney-reveal.apk --clobber

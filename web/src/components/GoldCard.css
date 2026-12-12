@@ -1,0 +1,46 @@
+.gold-card {
+  position: relative;
+  max-width: min(920px, 96vw);
+  width: 100%;
+  padding: clamp(4px, 1vw, 8px);
+  border-radius: 28px;
+  background: linear-gradient(145deg, #f5d76e 0%, #c9a227 35%, #8b6914 70%, #e8c547 100%);
+  box-shadow:
+    0 0 40px rgba(255, 215, 120, 0.25),
+    0 24px 60px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.gold-card-inner {
+  background: linear-gradient(180deg, rgba(35, 18, 65, 0.92) 0%, rgba(22, 10, 42, 0.96) 100%);
+  border-radius: 22px;
+  padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid rgba(255, 215, 120, 0.2);
+}
+
+.ribbon {
+  position: absolute;
+  width: 22px;
+  height: 64px;
+  top: -8px;
+  background: linear-gradient(180deg, #ff4d6d 0%, #c9184a 100%);
+  border-radius: 2px 2px 8px 8px;
+  box-shadow: 0 4px 12px rgba(201, 24, 74, 0.4);
+  z-index: 2;
+}
+
+.ribbon-left {
+  left: 18%;
+  transform: rotate(-8deg);
+}
+
+.ribbon-right {
+  right: 18%;
+  transform: rotate(8deg);
+}
+
+@media (min-width: 1280px) {
+  .gold-card-inner {
+    padding: 2.75rem 3rem;
+  }
+}
