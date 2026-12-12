@@ -60,15 +60,10 @@
     passwordTiles: '',
     useTiles: false,
     lockoutTimer: null,
+    videoAutoLaunched: false,
   };
 
-  var appEl = document.getElementById('app');
   var mainEl = document.getElementById('main');
-  var videoLayer = document.getElementById('video-layer');
-  var videoStage = document.getElementById('video-stage');
-  var revealVideo = document.getElementById('reveal-video');
-  var playHint = document.getElementById('video-play-hint');
-  var btnReplay = document.getElementById('btn-replay-video');
 
   function showBootError(msg) {
     var text = String(msg || '');
@@ -84,70 +79,16 @@
     return document.documentElement.getAttribute('data-device') === 'tv';
   }
 
-  function safePlay() {
-    try {
-      var p = revealVideo.play();
-      if (p && p.catch) {
-        p.catch(function () {});
-      }
-    } catch (e) {}
+  function hasNativePlayer() {
+    return !!(window.Android && window.Android.playReveal);
   }
 
-  function syncVideoUi() {
-    if (!videoLayer || videoLayer.hasAttribute('hidden')) return;
-    var showPauseHint = revealVideo.paused || revealVideo.ended;
-    if (showPauseHint) {
-      playHint.removeAttribute('hidden');
-      btnReplay.removeAttribute('hidden');
-    } else {
-      playHint.setAttribute('hidden', 'hidden');
-      btnReplay.setAttribute('hidden', 'hidden');
+  function launchNativeReveal() {
+    if (hasNativePlayer()) {
+      window.Android.playReveal();
+      return true;
     }
-    if (revealVideo.ended && isTv()) {
-      btnReplay.focus();
-    }
-  }
-
-  function togglePlayPause() {
-    if (revealVideo.paused || revealVideo.ended) {
-      if (revealVideo.ended) {
-        try {
-          revealVideo.currentTime = 0;
-        } catch (e) {}
-      }
-      safePlay();
-    } else {
-      revealVideo.pause();
-    }
-    syncVideoUi();
-  }
-
-  function replayVideo() {
-    revealVideo.pause();
-    try {
-      revealVideo.currentTime = 0;
-    } catch (e) {}
-    safePlay();
-    syncVideoUi();
-  }
-
-  function enterVideoScreen() {
-    appEl.setAttribute('hidden', 'hidden');
-    videoLayer.removeAttribute('hidden');
-    syncVideoUi();
-    safePlay();
-    window.setTimeout(syncVideoUi, 200);
-    if (isTv()) {
-      videoStage.focus();
-    }
-  }
-
-  function leaveVideoScreen() {
-    try {
-      revealVideo.pause();
-    } catch (e) {}
-    videoLayer.setAttribute('hidden', 'hidden');
-    appEl.removeAttribute('hidden');
+    return false;
   }
 
   function locked() {
@@ -188,14 +129,7 @@
   }
 
   function go(step) {
-    if (state.step === 'video' && step !== 'video') {
-      leaveVideoScreen();
-    }
     state.step = step;
-    if (step === 'video') {
-      enterVideoScreen();
-      return;
-    }
     render();
   }
 
@@ -203,9 +137,6 @@
     var prev = STEP_BACK[state.step];
     if (!prev) {
       return false;
-    }
-    if (state.step === 'video') {
-      leaveVideoScreen();
     }
     state.step = prev;
     render();
@@ -450,42 +381,39 @@
     };
   }
 
+  function renderVideoStep() {
+    var webNote = hasNativePlayer()
+      ? ''
+      : '<p class="lead">Open the Secret Surprise app on your phone or Fire TV to watch the full reveal video.</p>';
+    setHtml(
+      '<article class="card"><div class="card-inner">' +
+        '<p class="eyebrow">The big reveal</p>' +
+        '<h1 class="title">Ready for the surprise?</h1>' +
+        '<p class="lead">Press play to open the magical message in full screen.</p>' +
+        webNote +
+        '<div class="btn-row">' +
+        '<button type="button" class="btn btn-gold" data-autofocus="true" id="btn-play-surprise">Play the surprise</button>' +
+        '<button type="button" class="btn btn-outline" id="btn-watch-again">Watch again</button>' +
+        '</div></div></article>',
+    );
+    document.getElementById('btn-play-surprise').onclick = launchNativeReveal;
+    document.getElementById('btn-watch-again').onclick = launchNativeReveal;
+
+    if (!state.videoAutoLaunched && launchNativeReveal()) {
+      state.videoAutoLaunched = true;
+    }
+  }
+
   function render() {
     state.useTiles = isTv();
-    appEl.removeAttribute('hidden');
-    videoLayer.setAttribute('hidden', 'hidden');
     if (state.step === 'welcome') renderWelcome();
     else if (state.step === 'password') renderPassword();
     else if (state.step === 'q1') renderQuestion(0);
     else if (state.step === 'q2') renderQuestion(1);
     else if (state.step === 'q3') renderQuestion(2);
     else if (state.step === 'wait') renderWait();
-    else if (state.step === 'video') enterVideoScreen();
+    else if (state.step === 'video') renderVideoStep();
   }
-
-  if (videoStage) {
-    videoStage.addEventListener('click', function (ev) {
-      ev.preventDefault();
-      togglePlayPause();
-    });
-    videoStage.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'MediaPlayPause') {
-        ev.preventDefault();
-        togglePlayPause();
-      }
-    });
-  }
-
-  if (btnReplay) {
-    btnReplay.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      replayVideo();
-    });
-  }
-
-  revealVideo.addEventListener('play', syncVideoUi);
-  revealVideo.addEventListener('pause', syncVideoUi);
-  revealVideo.addEventListener('ended', syncVideoUi);
 
   document.addEventListener('keydown', function (ev) {
     if (
@@ -494,19 +422,6 @@
       document.activeElement.tagName === 'BUTTON'
     ) {
       document.activeElement.click();
-      return;
-    }
-
-    if (videoLayer.hasAttribute('hidden')) return;
-
-    if (
-      ev.key === 'MediaPlayPause' ||
-      ev.key === 'Play' ||
-      ev.key === 'Pause'
-    ) {
-      if (document.activeElement === btnReplay) return;
-      ev.preventDefault();
-      togglePlayPause();
     }
   });
 
@@ -523,11 +438,9 @@
       showBootError('App shell missing');
       return;
     }
-    if (location.search.indexOf('e2e=1') !== -1 && revealVideo) {
-      revealVideo.src = 'assets/test-reveal.mp4';
-    }
     clearSavedProgress();
     state.step = 'welcome';
+    state.videoAutoLaunched = false;
     render();
   }
 
@@ -539,8 +452,6 @@
 
   window.addEventListener('secretsurprise:device', function () {
     state.useTiles = isTv();
-    if (state.step !== 'video') {
-      render();
-    }
+    render();
   });
 })();

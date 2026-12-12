@@ -50,8 +50,8 @@ function startStaticServer() {
   })
 }
 
-async function reachVideo(page) {
-  await page.goto(`${baseUrl}/?e2e=1`, { waitUntil: 'networkidle' })
+async function reachVideoStep(page) {
+  await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' })
   await page.getByRole('button', { name: /confirm/i }).click()
   await page.locator('#pw-input').fill('MICKEY')
   await page.getByRole('button', { name: /submit/i }).click()
@@ -59,66 +59,46 @@ async function reachVideo(page) {
   await page.getByRole('button', { name: /tickles in the middle/i }).click()
   await page.getByRole('button', { name: /^Ed$/ }).click()
   await page.getByRole('button', { name: /play the message/i }).click()
-  await page.locator('#video-layer:not([hidden])').waitFor({ timeout: 8000 })
-  await page.locator('#video-stage').waitFor()
+  await page.getByRole('button', { name: /play the surprise/i }).waitFor({ timeout: 8000 })
 }
 
 async function runViewport(label, viewport) {
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport })
-  const errors = []
-  page.on('pageerror', (e) => errors.push(e.message))
-
-  await reachVideo(page)
-  const stage = page.locator('#video-stage')
-  await page.waitForTimeout(350)
-
-  let paused = await page.evaluate(() => document.getElementById('reveal-video').paused)
-  if (!paused) {
-    await stage.click()
-    paused = await page.evaluate(() => document.getElementById('reveal-video').paused)
-  }
-  if (!paused) {
-    throw new Error(`${label}: could not pause video with tap`)
-  }
-
-  await stage.click()
-  if (await page.evaluate(() => document.getElementById('reveal-video').paused)) {
-    throw new Error(`${label}: expected play after tap while paused`)
-  }
-
-  await stage.click()
-  if (!(await page.evaluate(() => document.getElementById('reveal-video').paused))) {
-    throw new Error(`${label}: expected pause after second tap (double-toggle)`)
-  }
-
-  await page.evaluate(() => {
-    const v = document.getElementById('reveal-video')
-    v.pause()
-    v.currentTime = 1.2
+  let nativeCalls = 0
+  await page.exposeFunction('__e2eNativePlay', () => {
+    nativeCalls += 1
   })
-  await page.getByRole('button', { name: 'Replay' }).click()
-  await page.waitForTimeout(250)
-  const replayState = await page.evaluate(() => {
-    const v = document.getElementById('reveal-video')
-    return { currentTime: v.currentTime, paused: v.paused }
+  await page.addInitScript(() => {
+    window.Android = {
+      playReveal() {
+        window.__e2eNativePlay()
+      },
+    }
   })
-  if (replayState.currentTime > 0.35) {
-    throw new Error(`${label}: replay did not reset currentTime (${replayState.currentTime})`)
+
+  await reachVideoStep(page)
+  if (nativeCalls < 1) {
+    throw new Error(`${label}: expected auto native play once on video step`)
   }
-  if (replayState.paused) {
-    throw new Error(`${label}: replay should start playing`)
+
+  await page.getByRole('button', { name: /watch again/i }).click()
+  await page.waitForTimeout(80)
+  if (nativeCalls < 2) {
+    throw new Error(`${label}: watch again should call native player`)
+  }
+
+  const videoCount = await page.evaluate(
+    () => document.querySelectorAll('video').length,
+  )
+  if (videoCount !== 0) {
+    throw new Error(`${label}: HTML video element should be removed`)
   }
 
   await page.reload({ waitUntil: 'networkidle' })
   await page.getByRole('button', { name: /confirm/i }).waitFor({ timeout: 8000 })
-  const onWelcome = await page.getByText('Welcome, brave explorers!').isVisible()
-  if (!onWelcome) {
-    throw new Error(`${label}: reload should return to welcome screen`)
-  }
-
-  if (errors.some((e) => e.includes('AbortError'))) {
-    throw new Error(`${label}: AbortError surfaced: ${errors.join('; ')}`)
+  if (!(await page.getByText('Welcome, brave explorers!').isVisible())) {
+    throw new Error(`${label}: reload should start at welcome`)
   }
 
   console.log(`${label}: OK`)

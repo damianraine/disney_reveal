@@ -1,6 +1,7 @@
 package com.family.secretsurprise
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -9,6 +10,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.View
 import android.webkit.ConsoleMessage
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -33,6 +35,20 @@ class MainActivity : AppCompatActivity() {
     private fun isTelevision(): Boolean {
         val mode = resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
         return mode == Configuration.UI_MODE_TYPE_TELEVISION
+    }
+
+    fun launchRevealVideo(autoPlay: Boolean = true) {
+        startActivity(
+            Intent(this, VideoActivity::class.java)
+                .putExtra(VideoActivity.EXTRA_AUTO_PLAY, autoPlay),
+        )
+    }
+
+    private inner class AndroidBridge {
+        @JavascriptInterface
+        fun playReveal() {
+            runOnUiThread { launchRevealVideo(autoPlay = true) }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -63,6 +79,8 @@ class MainActivity : AppCompatActivity() {
                 mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             }
         }
+
+        webView.addJavascriptInterface(AndroidBridge(), "Android")
 
         webView.isFocusable = true
         webView.isFocusableInTouchMode = true
@@ -155,13 +173,6 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    private fun pauseRevealVideo() {
-        webView.evaluateJavascript(
-            "var v=document.getElementById('reveal-video');if(v){try{v.pause();}catch(e){}}",
-            null,
-        )
-    }
-
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             webView.evaluateJavascript(
@@ -179,7 +190,6 @@ class MainActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         reloadOnNextResume = true
-        pauseRevealVideo()
     }
 
     override fun onRestart() {
@@ -190,7 +200,6 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         webView.onPause()
-        pauseRevealVideo()
     }
 
     override fun onResume() {
