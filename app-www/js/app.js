@@ -11,7 +11,10 @@
     q3: 'q2',
     wait: 'q3',
     video: 'wait',
+    countdown: 'wait',
   };
+
+  var DISNEY_FLIGHT_AT = new Date(2027, 6, 22, 0, 0, 0);
 
   var QUESTIONS = [
     {
@@ -61,6 +64,7 @@
     useTiles: false,
     lockoutTimer: null,
     videoAutoLaunched: false,
+    countdownTimer: null,
   };
 
   var mainEl = document.getElementById('main');
@@ -90,6 +94,71 @@
     }
     return false;
   }
+
+  function clearCountdownTimer() {
+    if (state.countdownTimer) {
+      clearInterval(state.countdownTimer);
+      state.countdownTimer = null;
+    }
+  }
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  function disneyCountdownParts() {
+    var diff = DISNEY_FLIGHT_AT.getTime() - Date.now();
+    if (diff <= 0) {
+      return { done: true };
+    }
+    var totalSec = Math.floor(diff / 1000);
+    var days = Math.floor(totalSec / 86400);
+    totalSec -= days * 86400;
+    var hours = Math.floor(totalSec / 3600);
+    totalSec -= hours * 3600;
+    var minutes = Math.floor(totalSec / 60);
+    var seconds = totalSec - minutes * 60;
+    return {
+      done: false,
+      days: days,
+      hours: hours,
+      minutes: minutes,
+      seconds: seconds,
+    };
+  }
+
+  function updateCountdownDisplay() {
+    var parts = disneyCountdownParts();
+    var title = document.getElementById('countdown-title');
+    var daysLine = document.getElementById('countdown-days-line');
+    var daysNum = document.getElementById('countdown-days-num');
+    var h = document.getElementById('countdown-hours');
+    var m = document.getElementById('countdown-mins');
+    var s = document.getElementById('countdown-secs');
+    var grid = document.getElementById('countdown-grid');
+    if (!title) return;
+
+    if (parts.done) {
+      title.textContent = "It's Disney day!";
+      if (daysLine) daysLine.setAttribute('hidden', 'hidden');
+      if (grid) grid.setAttribute('hidden', 'hidden');
+      return;
+    }
+
+    if (daysLine) daysLine.removeAttribute('hidden');
+    if (grid) grid.removeAttribute('hidden');
+    if (daysNum) daysNum.textContent = String(parts.days);
+    if (h) h.textContent = pad2(parts.hours);
+    if (m) m.textContent = pad2(parts.minutes);
+    if (s) s.textContent = pad2(parts.seconds);
+  }
+
+  function showCountdownStep() {
+    state.step = 'countdown';
+    render();
+  }
+
+  window.secretSurpriseAfterReveal = showCountdownStep;
 
   function locked() {
     return Date.now() < state.lockoutUntil;
@@ -381,6 +450,28 @@
     };
   }
 
+  function renderCountdown() {
+    clearCountdownTimer();
+    setHtml(
+      '<article class="card card-countdown"><div class="card-inner">' +
+        '<p class="eyebrow">✨ The magic continues ✨</p>' +
+        '<h1 class="title" id="countdown-title">Disney World countdown</h1>' +
+        '<p class="countdown-days-line" id="countdown-days-line"><span class="countdown-days-num" id="countdown-days-num">0</span> days</p>' +
+        '<div class="countdown-grid" id="countdown-grid">' +
+        '<div class="countdown-unit"><span class="countdown-unit-val" id="countdown-hours">00</span><span class="countdown-unit-lbl">hours</span></div>' +
+        '<div class="countdown-unit"><span class="countdown-unit-val" id="countdown-mins">00</span><span class="countdown-unit-lbl">minutes</span></div>' +
+        '<div class="countdown-unit"><span class="countdown-unit-val" id="countdown-secs">00</span><span class="countdown-unit-lbl">seconds</span></div>' +
+        '</div>' +
+        '<p class="lead countdown-trip">Walt Disney World, Florida • 22 July 2027</p>' +
+        '<div class="btn-row">' +
+        '<button type="button" class="btn btn-gold" data-autofocus="true" id="btn-watch-again-countdown">Watch the video again</button>' +
+        '</div></div></article>',
+    );
+    updateCountdownDisplay();
+    state.countdownTimer = setInterval(updateCountdownDisplay, 1000);
+    document.getElementById('btn-watch-again-countdown').onclick = launchNativeReveal;
+  }
+
   function renderVideoStep() {
     var webNote = hasNativePlayer()
       ? ''
@@ -405,6 +496,9 @@
   }
 
   function render() {
+    if (state.step !== 'countdown') {
+      clearCountdownTimer();
+    }
     state.useTiles = isTv();
     if (state.step === 'welcome') renderWelcome();
     else if (state.step === 'password') renderPassword();
@@ -413,6 +507,7 @@
     else if (state.step === 'q3') renderQuestion(2);
     else if (state.step === 'wait') renderWait();
     else if (state.step === 'video') renderVideoStep();
+    else if (state.step === 'countdown') renderCountdown();
   }
 
   document.addEventListener('keydown', function (ev) {

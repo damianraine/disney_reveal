@@ -17,6 +17,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.webkit.WebViewAssetLoader
 
@@ -26,6 +27,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var assetLoader: WebViewAssetLoader
     private val startUrl = "$APP_ORIGIN/assets/www/index.html"
     private var reloadOnNextResume = false
+    private var openedRevealVideo = false
+
+    private val revealLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            openedRevealVideo = false
+            notifyRevealFinished()
+        }
 
     companion object {
         private const val TAG = "SecretSurprise"
@@ -37,8 +45,16 @@ class MainActivity : AppCompatActivity() {
         return mode == Configuration.UI_MODE_TYPE_TELEVISION
     }
 
+    private fun notifyRevealFinished() {
+        webView.evaluateJavascript(
+            "if(window.secretSurpriseAfterReveal){window.secretSurpriseAfterReveal();}",
+            null,
+        )
+    }
+
     fun launchRevealVideo(autoPlay: Boolean = true) {
-        startActivity(
+        openedRevealVideo = true
+        revealLauncher.launch(
             Intent(this, VideoActivity::class.java)
                 .putExtra(VideoActivity.EXTRA_AUTO_PLAY, autoPlay),
         )
@@ -189,7 +205,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        reloadOnNextResume = true
+        if (!openedRevealVideo) {
+            reloadOnNextResume = true
+        }
     }
 
     override fun onRestart() {

@@ -216,6 +216,63 @@ body {
   color: #c8ffb3;
 }
 
+.countdown-days-line {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 8vw, 3rem);
+  font-weight: 800;
+  color: #ffd700;
+  line-height: 1.15;
+}
+
+.countdown-days-num {
+  font-size: clamp(2.5rem, 14vw, 4.25rem);
+  display: inline-block;
+  margin-right: 0.15em;
+  text-shadow: 0 2px 16px rgba(255, 215, 0, 0.35);
+}
+
+.countdown-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.65rem 1.25rem;
+  margin: 0 0 1rem;
+}
+
+.countdown-unit {
+  min-width: 4.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 215, 120, 0.25);
+}
+
+.countdown-unit-val {
+  display: block;
+  font-size: clamp(1.35rem, 5.5vw, 2rem);
+  font-weight: 800;
+  color: #fff8e7;
+  line-height: 1.1;
+}
+
+.countdown-unit-lbl {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #e8d5ff;
+  margin-top: 0.2rem;
+}
+
+.countdown-trip {
+  margin-bottom: 1rem !important;
+  color: #ffe9a8 !important;
+}
+
+.card-countdown .title {
+  font-size: clamp(1.4rem, 4.5vw, 2.1rem);
+}
+
 .error-toast {
   position: fixed;
   left: 0;

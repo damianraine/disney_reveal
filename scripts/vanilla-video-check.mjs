@@ -82,10 +82,16 @@ async function runViewport(label, viewport) {
     throw new Error(`${label}: expected auto native play once on video step`)
   }
 
-  await page.getByRole('button', { name: /watch again/i }).click()
+  await page.evaluate(() => {
+    if (window.secretSurpriseAfterReveal) window.secretSurpriseAfterReveal()
+  })
+  await page.getByText(/Disney World countdown/i).waitFor({ timeout: 5000 })
+  await page.getByText(/\d+ days/).waitFor()
+
+  await page.getByRole('button', { name: /watch the video again/i }).click()
   await page.waitForTimeout(80)
   if (nativeCalls < 2) {
-    throw new Error(`${label}: watch again should call native player`)
+    throw new Error(`${label}: watch the video again should call native player`)
   }
 
   const videoCount = await page.evaluate(
