@@ -83,6 +83,69 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  emulator-phone:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: disney-reveal-apk
+          path: dist
+
+      - name: Phone emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            chmod +x scripts/emulator-smoke.sh
+            scripts/emulator-smoke.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-phone-screenshots
+          path: |
+            dist/emulator-phone-welcome.png
+            dist/emulator-phone-password.png
+            dist/emulator-logcat-filtered.txt
+          if-no-files-found: warn
+
+  emulator-tv:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: disney-reveal-apk
+          path: dist
+
+      - name: Android TV emulator smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_atv
+          profile: tv_1080p
+          disable-animations: true
+          script: |
+            chmod +x scripts/emulator-smoke-tv.sh
+            scripts/emulator-smoke-tv.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-tv-screenshots
+          path: dist/emulator-tv-welcome.png
+          if-no-files-found: warn
+
   pages:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

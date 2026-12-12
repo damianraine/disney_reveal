@@ -9,9 +9,67 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
     <title>Secret Surprise ✨</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0d0518;
+        color: #ffe9a8;
+      }
+      #boot-fallback {
+        font-family: system-ui, sans-serif;
+        max-width: 22rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.25rem;
+        text-align: center;
+        line-height: 1.5;
+      }
+      #boot-fallback h1 {
+        font-size: 1.25rem;
+        margin: 0 0 0.75rem;
+      }
+      #boot-fallback p {
+        margin: 0;
+        opacity: 0.9;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-fallback" aria-live="polite">
+        <h1>✨ Secret Surprise</h1>
+        <p>Loading your magical adventure…</p>
+      </div>
+    </div>
+    <script>
+      ;(function () {
+        var showed = false
+        function showErr(msg) {
+          if (showed) return
+          showed = true
+          var root = document.getElementById('root')
+          if (!root) return
+          root.innerHTML =
+            '<div id="boot-fallback"><h1>Secret Surprise</h1><p>' +
+            String(msg).replace(/</g, '&lt;') +
+            '</p><p style="margin-top:1rem;font-size:0.9rem">Try reinstalling from the continuous release link.</p></div>'
+        }
+        window.addEventListener('error', function (e) {
+          showErr(e.message || 'Something went wrong loading the app.')
+        })
+        window.addEventListener('unhandledrejection', function (e) {
+          showErr(e.reason && e.reason.message ? e.reason.message : 'App failed to start.')
+        })
+        setTimeout(function () {
+          var root = document.getElementById('root')
+          if (root && root.getAttribute('data-app-ready') !== 'true') {
+            showErr(
+              'The app is taking too long to start. If you are offline, connect to the internet once so fonts can load, then reopen.',
+            )
+          }
+        }, 12000)
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
