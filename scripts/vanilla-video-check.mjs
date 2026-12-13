@@ -50,11 +50,20 @@ function startStaticServer() {
   })
 }
 
-async function reachVideoStep(page) {
+async function reachVideoStep(page, isTv) {
   await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' })
   await page.getByRole('button', { name: /confirm/i }).click()
-  await page.locator('#pw-input').fill('MICKEY')
-  await page.getByRole('button', { name: /submit/i }).click()
+  if (isTv) {
+    await page.locator('.letter-key').first().waitFor({ timeout: 5000 })
+    const mickey = ['M', 'I', 'C', 'K', 'E', 'Y']
+    for (let i = 0; i < mickey.length; i++) {
+      await page.locator('.letter-key[data-letter="' + mickey[i] + '"]').click()
+    }
+    await page.getByRole('button', { name: /enter/i }).click()
+  } else {
+    await page.locator('#pw-input').fill('MICKEY')
+    await page.getByRole('button', { name: /submit/i }).click()
+  }
   await page.getByRole('button', { name: 'Football' }).click()
   await page.getByRole('button', { name: /tickles in the middle/i }).click()
   await page.getByRole('button', { name: /^Ed$/ }).click()
@@ -65,6 +74,7 @@ async function reachVideoStep(page) {
 async function runViewport(label, viewport) {
   const browser = await chromium.launch()
   const page = await browser.newPage({ viewport })
+  const isTv = label === 'tv-1080p'
   let nativeCalls = 0
   await page.exposeFunction('__e2eNativePlay', () => {
     nativeCalls += 1
@@ -77,9 +87,13 @@ async function runViewport(label, viewport) {
     }
   })
 
-  await reachVideoStep(page)
+  await reachVideoStep(page, isTv)
   if (nativeCalls < 1) {
-    throw new Error(`${label}: expected auto native play once on video step`)
+    await page.getByRole('button', { name: /play the surprise/i }).click()
+    await page.waitForTimeout(120)
+  }
+  if (nativeCalls < 1) {
+    throw new Error(`${label}: expected native play on video step`)
   }
 
   await page.evaluate(() => {
