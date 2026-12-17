@@ -49,18 +49,9 @@
     },
   ];
 
-  var LETTER_ROWS = [
-    ['A', 'B', 'C', 'D', 'E', 'F'],
-    ['G', 'H', 'I', 'J', 'K', 'L'],
-    ['M', 'N', 'O', 'P', 'Q', 'R'],
-    ['S', 'T', 'U', 'V', 'W', 'X'],
-    ['Y', 'Z'],
-  ];
-
   var state = {
     step: 'welcome',
     lockoutUntil: 0,
-    passwordTiles: '',
     lockoutTimer: null,
     videoAutoLaunched: false,
     countdownTimer: null,
@@ -75,30 +66,6 @@
     if (toast) {
       toast.textContent = 'Error: ' + text;
       toast.hidden = false;
-    }
-  }
-
-  function isTv() {
-    var device = document.documentElement.getAttribute('data-device');
-    if (device === 'tv') {
-      return true;
-    }
-    if (device === 'phone') {
-      return false;
-    }
-    if (typeof window.matchMedia === 'function') {
-      return window.matchMedia('(min-width: 1280px) and (orientation: landscape)').matches;
-    }
-    return false;
-  }
-
-  function applyDeviceHints() {
-    var device = document.documentElement.getAttribute('data-device');
-    if (device === 'tv' || device === 'phone') {
-      return;
-    }
-    if (isTv()) {
-      document.documentElement.setAttribute('data-device', 'tv');
     }
   }
 
@@ -222,108 +189,31 @@
     }
   }
 
-  function letterGridCols(rowIndex) {
-    return LETTER_ROWS[rowIndex].length;
-  }
+  function onPasswordFocusKeydown(ev) {
+    if (state.step !== 'password') return;
 
-  function focusLetterCell(row, col) {
-    var el = mainEl.querySelector(
-      '.letter-key[data-row="' + row + '"][data-col="' + col + '"]',
-    );
-    if (el && el.focus) {
-      el.focus();
-      return true;
+    var code = ev.keyCode || 0;
+    var key = ev.key || '';
+    var el = document.activeElement;
+    if (!el) return;
+
+    var submit = document.getElementById('btn-submit-pw');
+    var inp = document.getElementById('pw-input');
+    if (!submit || !inp) return;
+
+    if (key === 'ArrowDown' || code === 40) {
+      if (el === inp && !submit.disabled) {
+        ev.preventDefault();
+        submit.focus();
+      }
+      return;
     }
-    return false;
-  }
-
-  function focusActionCell(col) {
-    var el = mainEl.querySelector(
-      '.pw-action[data-col="' + col + '"]',
-    );
-    if (el && el.focus) {
-      el.focus();
-      return true;
+    if (key === 'ArrowUp' || code === 38) {
+      if (el === submit) {
+        ev.preventDefault();
+        inp.focus();
+      }
     }
-    return false;
-  }
-
-  function elHasClass(el, className) {
-    if (!el) return false;
-    if (el.classList && el.classList.contains) {
-      return el.classList.contains(className);
-    }
-    return (' ' + el.className + ' ').indexOf(' ' + className + ' ') !== -1;
-  }
-
-  function onPasswordGridKeydown(ev) {
-      if (!isTv() || state.step !== 'password') return;
-
-      var code = ev.keyCode || 0;
-      var key = ev.key || '';
-      var el = document.activeElement;
-      if (!el) return;
-
-      var rowAttr = el.getAttribute('data-row');
-      var colAttr = el.getAttribute('data-col');
-      if (rowAttr === null || colAttr === null) return;
-
-      var row = parseInt(rowAttr, 10);
-      var col = parseInt(colAttr, 10);
-      var isAction = elHasClass(el, 'pw-action');
-      var nr = row;
-      var nc = col;
-      var moved = false;
-
-      if (key === 'ArrowLeft' || code === 37) {
-        nc -= 1;
-        moved = true;
-      } else if (key === 'ArrowRight' || code === 39) {
-        nc += 1;
-        moved = true;
-      } else if (key === 'ArrowUp' || code === 38) {
-        nr -= 1;
-        moved = true;
-      } else if (key === 'ArrowDown' || code === 40) {
-        nr += 1;
-        moved = true;
-      }
-
-      if (!moved) return;
-
-      ev.preventDefault();
-
-      if (isAction) {
-        var actionMax = 2;
-        if (nr < LETTER_ROWS.length) {
-          var targetCol = col;
-          if (targetCol >= letterGridCols(nr)) {
-            targetCol = letterGridCols(nr) - 1;
-          }
-          focusLetterCell(nr, targetCol);
-          return;
-        }
-        if (nc < 0) nc = 0;
-        if (nc > actionMax) nc = actionMax;
-        focusActionCell(nc);
-        return;
-      }
-
-      if (nr < 0) {
-        return;
-      }
-      if (nr < LETTER_ROWS.length) {
-        if (nc < 0) nc = 0;
-        if (nc >= letterGridCols(nr)) nc = letterGridCols(nr) - 1;
-        focusLetterCell(nr, nc);
-        return;
-      }
-      if (nr === LETTER_ROWS.length) {
-        if (nc < 0) nc = 0;
-        if (nc > 2) nc = 2;
-        focusActionCell(nc);
-        return;
-      }
   }
 
   function setHtml(html) {
@@ -378,54 +268,9 @@
         's…</p>';
     }
 
-    var inputArea;
-    if (isTv()) {
-      var letters = '';
-      var r;
-      var c;
-      for (r = 0; r < LETTER_ROWS.length; r++) {
-        letters += '<div class="letter-row" role="row">';
-        for (c = 0; c < LETTER_ROWS[r].length; c++) {
-          var auto = r === 0 && c === 0 ? ' data-autofocus="true"' : '';
-          letters +=
-            '<button type="button" class="btn btn-gold letter-key" data-letter="' +
-            LETTER_ROWS[r][c] +
-            '" data-row="' +
-            r +
-            '" data-col="' +
-            c +
-            '"' +
-            auto +
-            '>' +
-            LETTER_ROWS[r][c] +
-            '</button>';
-        }
-        letters += '</div>';
-      }
-      inputArea =
-        '<p class="password-display" id="tile-display" aria-live="polite">' +
-        (state.passwordTiles || '—') +
-        '</p>' +
-        '<p class="lead tv-hint">Use the remote: arrows to move, OK to pick a letter</p>' +
-        '<div class="letter-grid" id="letter-grid" role="group" aria-label="Letter keyboard">' +
-        letters +
-        '</div>' +
-        '<div class="pw-action-row" role="group" aria-label="Password actions">' +
-        '<button type="button" class="btn btn-outline pw-action" data-row="' +
-        LETTER_ROWS.length +
-        '" data-col="0" id="btn-del">Delete</button>' +
-        '<button type="button" class="btn btn-outline pw-action" data-row="' +
-        LETTER_ROWS.length +
-        '" data-col="1" id="btn-clear">Clear</button>' +
-        '<button type="button" class="btn btn-gold pw-action" data-row="' +
-        LETTER_ROWS.length +
-        '" data-col="2" id="btn-submit-pw">Enter ✨</button>' +
-        '</div>';
-    } else {
-      inputArea =
-        '<input type="text" class="text-input" id="pw-input" autocomplete="off" autocorrect="off" autocapitalize="characters" data-autofocus="true" />' +
-        '<div class="btn-row"><button type="button" class="btn btn-gold" id="btn-submit-pw">Submit ✨</button></div>';
-    }
+    var inputArea =
+      '<input type="text" class="text-input" id="pw-input" autocomplete="off" autocorrect="off" autocapitalize="characters" enterkeyhint="go" data-autofocus="true" />' +
+      '<div class="btn-row password-submit-row"><button type="button" class="btn btn-gold" id="btn-submit-pw">Submit ✨</button></div>';
 
     setHtml(
       '<article class="card card-password"><div class="card-inner">' +
@@ -447,7 +292,6 @@
         return;
       }
       startLockout();
-      state.passwordTiles = '';
       renderPassword();
     }
 
@@ -455,12 +299,8 @@
     if (submit) {
       submit.disabled = locked();
       submit.onclick = function () {
-        if (isTv()) {
-          attempt(state.passwordTiles);
-        } else {
-          var inp = document.getElementById('pw-input');
-          attempt(inp ? inp.value : '');
-        }
+        var inp = document.getElementById('pw-input');
+        attempt(inp ? inp.value : '');
       };
     }
 
@@ -468,38 +308,10 @@
     if (inpEl) {
       inpEl.disabled = locked();
       inpEl.onkeydown = function (ev) {
-        if (ev.key === 'Enter') attempt(inpEl.value);
-      };
-    }
-
-    var keys = mainEl.querySelectorAll('.letter-key');
-    for (var i = 0; i < keys.length; i++) {
-      keys[i].onclick = (function (el) {
-        return function () {
-          if (locked()) return;
-          var ch = el.getAttribute('data-letter');
-          if (state.passwordTiles.length < 12) {
-            state.passwordTiles += ch;
-            var disp = document.getElementById('tile-display');
-            if (disp) disp.textContent = state.passwordTiles;
-          }
-        };
-      })(keys[i]);
-    }
-    var del = document.getElementById('btn-del');
-    if (del) {
-      del.onclick = function () {
-        state.passwordTiles = state.passwordTiles.slice(0, -1);
-        var disp = document.getElementById('tile-display');
-        if (disp) disp.textContent = state.passwordTiles || '—';
-      };
-    }
-    var clr = document.getElementById('btn-clear');
-    if (clr) {
-      clr.onclick = function () {
-        state.passwordTiles = '';
-        var disp = document.getElementById('tile-display');
-        if (disp) disp.textContent = '—';
+        if (isActivationKey(ev)) {
+          ev.preventDefault();
+          attempt(inpEl.value);
+        }
       };
     }
   }
@@ -619,7 +431,6 @@
   }
 
   function render() {
-    applyDeviceHints();
     if (state.step !== 'countdown') {
       clearCountdownTimer();
     }
@@ -656,7 +467,7 @@
       showBootError('App shell missing');
       return;
     }
-    mainEl.addEventListener('keydown', onPasswordGridKeydown);
+    mainEl.addEventListener('keydown', onPasswordFocusKeydown);
     clearSavedProgress();
     state.videoAutoLaunched = false;
     if (shouldOpenCountdownFromUrl()) {

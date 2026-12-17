@@ -186,21 +186,14 @@ body {
   color: #ffd700;
 }
 
-.letter-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  justify-content: center;
-  margin: 0.75rem 0;
+.text-input:focus,
+.text-input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
 }
 
-.letter-grid .btn {
-  width: auto;
-  min-width: 2.5rem;
-  min-height: 2.5rem;
-  padding: 0.4rem 0.55rem;
-  border-radius: 10px;
-  font-size: 1rem;
+.password-submit-row {
+  margin-top: 0;
 }
 
 .feedback {
@@ -291,184 +284,140 @@ body {
   text-align: center;
 }
 
-.tv-hint {
-  display: none;
-  margin-top: 0;
-  font-size: 0.95rem;
-  opacity: 0.9;
-}
-
-html[data-device='tv'] .tv-hint {
-  display: block;
-}
-
-.password-display {
-  font-weight: 800;
-  font-size: 1.35rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #ffd700;
-  margin: 0.5rem auto 1rem;
-  min-height: 2.5rem;
-}
-
-.letter-row {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: 0.35rem;
-  margin-bottom: 0.35rem;
-}
-
-.pw-action-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
-}
-
-.pw-action-row .btn {
-  width: auto;
-  min-width: 7.5rem;
-  flex: 1 1 7.5rem;
-  max-width: 11rem;
-}
-
+/* Fire TV / Android TV: WebView CSS viewport is often 960×540 or 1280×720, not 1920px */
 html[data-device='tv'] {
-  font-size: 20px;
-}
-
-html[data-device='tv'] body {
-  overflow: hidden;
+  font-size: clamp(14px, 2.75vh, 18px);
 }
 
 html[data-device='tv'] .app {
   min-height: 100vh;
-  height: 100vh;
+  min-height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
 }
 
 html[data-device='tv'] .top-bar {
-  padding: 1.25vh 1rem 0.5rem;
+  padding: clamp(0.25rem, 1.2vh, 0.65rem) clamp(0.5rem, 2vw, 1rem);
+  flex-shrink: 0;
+}
+
+html[data-device='tv'] .top-bar-icon {
+  font-size: clamp(1.15rem, 4vh, 1.5rem);
 }
 
 html[data-device='tv'] .top-bar-title {
-  font-size: 1.35rem;
+  font-size: clamp(0.95rem, 3.2vh, 1.2rem);
 }
 
 html[data-device='tv'] .main {
-  padding: 1.5vh 5vw 3vh;
-  align-items: center;
+  flex: 1;
+  min-height: 0;
+  align-items: flex-start;
   justify-content: center;
-  overflow: auto;
+  padding: clamp(0.35rem, 2vh, 1.25rem) clamp(0.75rem, 4vw, 2.5rem)
+    clamp(0.5rem, 3vh, 1.5rem);
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 html[data-device='tv'] .card {
-  max-width: min(94vw, 1120px);
+  width: 100%;
+  max-width: min(92vw, 42rem);
   margin: 0 auto;
+  border-radius: clamp(14px, 2vh, 22px);
 }
 
 html[data-device='tv'] .card-inner {
-  padding: 2rem 2.25rem 2.25rem;
+  padding: clamp(0.65rem, 2.4vh, 1.35rem) clamp(0.85rem, 3.5vw, 1.75rem);
 }
 
 html[data-device='tv'] .eyebrow {
-  font-size: 0.85rem;
-  letter-spacing: 0.22em;
+  font-size: clamp(0.62rem, 1.8vh, 0.75rem);
+  letter-spacing: 0.16em;
+  margin-bottom: clamp(0.25rem, 1vh, 0.5rem);
 }
 
 html[data-device='tv'] .title {
-  font-size: clamp(1.85rem, 3.4vw, 2.65rem);
-  margin-bottom: 1rem;
+  font-size: clamp(1.05rem, 4.8vh, 1.65rem);
+  margin-bottom: clamp(0.35rem, 1.4vh, 0.65rem);
+  line-height: 1.2;
 }
 
 html[data-device='tv'] .lead {
-  font-size: clamp(1.15rem, 2.1vw, 1.55rem);
-  line-height: 1.4;
-  max-width: 36em;
+  font-size: clamp(0.8rem, 2.6vh, 1.05rem);
+  line-height: 1.35;
+  margin-bottom: clamp(0.45rem, 1.8vh, 0.85rem);
+  max-width: 32em;
   margin-left: auto;
   margin-right: auto;
 }
 
+html[data-device='tv'] .card-password .lead {
+  margin-bottom: clamp(0.35rem, 1.4vh, 0.65rem);
+}
+
+html[data-device='tv'] .btn-row {
+  gap: clamp(0.4rem, 1.2vh, 0.65rem);
+}
+
 html[data-device='tv'] .btn-row .btn {
-  max-width: 28rem;
+  max-width: min(100%, 22rem);
   margin-left: auto;
   margin-right: auto;
 }
 
 html[data-device='tv'] .btn,
 html[data-device='tv'] .text-input {
-  min-height: 3.35rem;
-  font-size: 1.2rem;
+  min-height: clamp(2.1rem, 7vh, 2.85rem);
+  font-size: clamp(0.85rem, 2.8vh, 1.1rem);
+  padding: clamp(0.45rem, 1.4vh, 0.7rem) clamp(0.75rem, 2vw, 1.1rem);
+}
+
+html[data-device='tv'] .text-input {
+  max-width: min(100%, 20rem);
+  margin-bottom: clamp(0.35rem, 1.2vh, 0.65rem);
+  font-size: clamp(0.95rem, 3.2vh, 1.15rem);
 }
 
 html[data-device='tv'] .btn:focus,
 html[data-device='tv'] .btn:focus-visible,
-html[data-device='tv'] .letter-key:focus,
-html[data-device='tv'] .letter-key:focus-visible {
-  outline: 4px solid #ffe566;
-  outline-offset: 4px;
-  box-shadow: 0 0 0 8px rgba(255, 215, 0, 0.35), 0 0 28px rgba(255, 215, 0, 0.45);
-  transform: scale(1.08);
-  z-index: 1;
-  position: relative;
+html[data-device='tv'] .text-input:focus,
+html[data-device='tv'] .text-input:focus-visible {
+  outline: 3px solid #ffe566;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(255, 215, 0, 0.32), 0 0 20px rgba(255, 215, 0, 0.4);
 }
 
-html[data-device='tv'] .password-display {
-  font-size: clamp(2rem, 4vw, 2.75rem);
-  min-height: 3rem;
-  margin-bottom: 0.75rem;
+html[data-device='tv'] .feedback {
+  margin-bottom: clamp(0.35rem, 1.2vh, 0.65rem);
+  padding: clamp(0.4rem, 1.2vh, 0.6rem);
+  font-size: clamp(0.8rem, 2.4vh, 0.95rem);
 }
 
-html[data-device='tv'] .tv-hint {
-  font-size: 1.05rem;
-}
-
-html[data-device='tv'] .letter-grid {
-  max-width: 54rem;
-  margin: 0.5rem auto 0;
-}
-
-html[data-device='tv'] .letter-row {
-  gap: 0.55rem;
-  margin-bottom: 0.55rem;
-}
-
-html[data-device='tv'] .letter-grid .letter-key {
-  min-width: 3.35rem;
-  min-height: 3.35rem;
-  width: 3.35rem;
-  padding: 0;
-  font-size: 1.4rem;
-  border-radius: 12px;
-}
-
-html[data-device='tv'] .pw-action-row {
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-html[data-device='tv'] .pw-action-row .btn {
-  min-height: 3.35rem;
-  font-size: 1.15rem;
+html[data-device='tv'] .countdown-days-line {
+  font-size: clamp(1.15rem, 5.5vh, 1.75rem);
+  margin-bottom: clamp(0.35rem, 1vh, 0.5rem);
 }
 
 html[data-device='tv'] .countdown-days-num {
-  font-size: clamp(3rem, 10vw, 5rem);
+  font-size: clamp(1.65rem, 8vh, 2.75rem);
 }
 
-@media (min-width: 1280px) and (min-aspect-ratio: 4/3) {
-  html:not([data-device='phone']) .main {
-    padding: 2vh 6vw;
-  }
+html[data-device='tv'] .countdown-grid {
+  gap: clamp(0.35rem, 1vh, 0.55rem) clamp(0.5rem, 2vw, 0.85rem);
+  margin-bottom: clamp(0.35rem, 1.2vh, 0.65rem);
 }
 
-@media (min-width: 1280px) {
-  .btn {
-    font-size: 1.25rem;
-    min-height: 3.35rem;
-  }
-  .card-inner {
-    padding: 2rem 2.5rem;
-  }
+html[data-device='tv'] .countdown-unit {
+  min-width: clamp(3.25rem, 12vw, 4.25rem);
+  padding: clamp(0.3rem, 1vh, 0.45rem);
+}
+
+html[data-device='tv'] .countdown-unit-val {
+  font-size: clamp(1rem, 4vh, 1.45rem);
+}
+
+html[data-device='tv'] .countdown-trip {
+  margin-bottom: clamp(0.35rem, 1.2vh, 0.65rem) !important;
+  font-size: clamp(0.75rem, 2.4vh, 0.95rem) !important;
 }
